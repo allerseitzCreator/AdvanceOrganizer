@@ -1,0 +1,2341 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advance Organizer: Stoffklassen der Organischen Chemie – erstellt von Markus Seitz</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #1e293b; background: #f1f5f9;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  /* ---------- Werkzeugleiste ---------- */
+  #bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+    padding: 8px 12px; background: #fff; border-bottom: 1px solid #e2e8f0;
+  }
+  #bar .title { font-weight: 700; font-size: 15px; margin-right: 4px; }
+  #bar .title .by { font-weight: 400; color: #64748b; }
+  #board { cursor: grab; }
+  body.panning #board { cursor: grabbing; }
+  .group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  button, select {
+    font: inherit; font-size: 14px; min-height: 36px; padding: 6px 11px;
+    border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #1e293b; cursor: pointer;
+  }
+  button:hover, select:hover { background: #f8fafc; border-color: #94a3b8; }
+  button[aria-pressed="true"] { background: #1e293b; border-color: #1e293b; color: #fff; }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; padding: 0 4px; }
+  .toggle input { width: 18px; height: 18px; accent-color: #1e293b; }
+  #btnSolution {
+    margin-left: auto; border-color: transparent; background: transparent;
+    color: #94a3b8; font-size: 12px; min-height: 28px; padding: 4px 8px;
+  }
+  #btnSolution:hover { color: #475569; }
+
+  /* ---------- Arbeitsauftrag ---------- */
+  #task { position: relative; background: #fffbeb; border-bottom: 1px solid #fde68a; padding: 6px 14px; font-size: 15px; }
+  #btnHideTask {
+    position: absolute; top: 5px; right: 10px; min-height: 30px; padding: 4px 10px; font-size: 13px;
+    background: #fff; border-color: #fcd34d; color: #92400e;
+  }
+  #btnHideTask:hover { background: #fef3c7; }
+  #btnShowTask { display: none; }
+  body.notask #task { display: none; }
+  body.notask #btnShowTask { display: inline-block; }
+  #task summary { cursor: pointer; font-weight: 700; padding: 2px 0; }
+  #task p { margin: 6px 0 4px; max-width: 980px; line-height: 1.45; }
+  #task .help { font-size: 13px; color: #64748b; }
+
+  #hint {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 9000;
+    background: #1e293b; color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 14px;
+    box-shadow: 0 6px 20px rgba(15,23,42,.25); pointer-events: none;
+  }
+
+  /* ---------- Arbeitsfläche ---------- */
+  #work { flex: 1; display: flex; min-height: 0; position: relative; }
+  /* Seitenleiste ausblenden, wenn alle Kärtchen auf der Fläche liegen … */
+  body.trayHidden #tray { display: none; }
+  /* … und beim Ziehen eines Kärtchens als Ablage über der Fläche einblenden */
+  body.trayHidden.trayPeek #tray {
+    display: block; position: absolute; left: 0; top: 0; bottom: 0; z-index: 0;
+    box-shadow: 6px 0 24px rgba(15,23,42,.18); animation: peek .15s ease-out;
+  }
+  /* Fläche liegt darüber (durchsichtig), damit das gezogene Kärtchen über der Ablage sichtbar bleibt */
+  #wrap { z-index: 1; }
+  #work { background: #fbfcfd; }
+  body.trayPeek #wrap { background: transparent; }
+  @keyframes peek { from { transform: translateX(-30px); opacity: 0; } to { transform: none; opacity: 1; } }
+  body.trayPeek #trayList:empty::after { content: "⬅ Kärtchen hier ablegen"; font-size: 15px; font-weight: 600; color: #2563eb; padding: 40px 0; }
+  #wrap { flex: 1; overflow: auto; position: relative; background: #fbfcfd; -webkit-overflow-scrolling: touch; }
+  #tray {
+    width: 362px; flex: none; overflow-y: auto; overflow-x: hidden; background: #eef2f6;
+    border-right: 1px solid #e2e8f0; padding: 0 10px 14px; -webkit-overflow-scrolling: touch;
+  }
+  #tray.drop { background: #dbeafe; }
+  .trayhead {
+    position: sticky; top: 0; z-index: 2; background: inherit; padding: 9px 2px 8px;
+    font-weight: 700; font-size: 14px; color: #334155;
+  }
+  .trayhead small { display: block; font-weight: 400; font-size: 11.5px; color: #64748b; margin-top: 2px; }
+  #trayList { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #trayList .item { position: relative; left: auto !important; top: auto !important; z-index: auto !important; touch-action: pan-y; }
+  #trayList:empty::after { content: "Alle Kärtchen liegen auf der Fläche."; font-size: 13px; color: #94a3b8; padding: 20px 0; }
+  #sizer { position: relative; overflow: hidden; }
+  #board {
+    position: absolute; left: 0; top: 0; width: 2400px; height: 1600px; transform-origin: 0 0;
+    background-image: radial-gradient(#cbd5e1 1.2px, transparent 1.4px);
+    background-size: 24px 24px;
+  }
+  body.connect #board, body.connect .item { cursor: crosshair; }
+  body.ungroup #board, body.ungroup .item { cursor: pointer; }
+  #stack {
+    position: absolute; left: 10px; top: 10px; width: 0; height: 0;
+    border: 2px dashed #cbd5e1; border-radius: 14px; background: rgba(241,245,249,.6);
+  }
+  #stack span {
+    position: absolute; left: 0; right: 0; bottom: 8px; text-align: center;
+    font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #94a3b8;
+  }
+  #links { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; overflow: visible; }
+  #links rect { stroke-width: 2.5; stroke-dasharray: 9 6; pointer-events: visiblePainted; cursor: pointer; }
+  body.panning #links rect { cursor: grabbing; }
+  /* Griffe an den Rahmenkanten (HTML statt SVG, damit Ziehen mit dem Finger nicht die Fläche scrollt) */
+  #edges { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2; }
+  #edges .edge { position: absolute; touch-action: none; border-radius: 9px; }
+  #edges .edge.ew { width: 20px; cursor: ew-resize; }
+  #edges .edge.ns { height: 20px; cursor: ns-resize; }
+  #edges .edge:hover, #edges .edge.active { background: rgba(15,23,42,.10); }
+  @media print { #edges { display: none; } }
+  #links rect.ghost { fill: none; stroke: #475569; stroke-width: 1.5; stroke-dasharray: 4 4; pointer-events: none; }
+  body.resizing, body.resizing * { cursor: grabbing !important; }
+  #links text {
+    font-size: 13px; fill: #1e293b; paint-order: stroke; stroke: #fbfcfd; stroke-width: 5px;
+    stroke-linejoin: round; text-anchor: middle; dominant-baseline: central; pointer-events: none;
+  }
+
+  /* ---------- Kärtchen ---------- */
+  .item {
+    position: absolute; touch-action: none; cursor: grab;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    transition: box-shadow .15s;
+  }
+  .item.dragging { cursor: grabbing; box-shadow: 0 12px 28px rgba(15,23,42,.22) !important; }
+  .item.picked { outline: 3px solid #2563eb; outline-offset: 3px; }
+
+  .card {
+    width: auto; min-width: 120px; max-width: 360px; padding: 6px 10px 7px; text-align: center;
+    background: #fff; border: 1.5px solid #cbd5e1; border-radius: 12px;
+    box-shadow: 0 2px 6px rgba(15,23,42,.09);
+    display: flex; flex-direction: column; gap: 1px; overflow: hidden;
+  }
+  .card .nm { font-weight: 700; font-size: 12px; line-height: 1.15; white-space: nowrap; }
+  .card .tv { font-size: 10px; color: #64748b; margin-top: -2px; }
+  .card .fm { display: none; white-space: nowrap; font-size: 12.5px; color: #0f172a; font-family: "Cambria Math", Cambria, Georgia, serif; line-height: 1.35; }
+  .card .fm sub { font-size: 75%; line-height: 0; }
+  .card .lf {
+    flex: 1; min-height: 0; font-size: 11px; color: #475569; padding-top: 2px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    line-height: 1.2; white-space: nowrap;
+  }
+  .card .lf .ic { font-size: 22px; line-height: 1; flex: none; }
+  .card .lf .ic svg { display: block; height: 1.15em; width: auto; }
+  body.measure .card .lf { flex-direction: row; gap: 6px; margin-top: auto; }
+  body.measure .card .lf .ic { font-size: 22px !important; }
+  .card { height: var(--card-h, auto); }
+  .card .st { flex: none; display: flex; align-items: flex-start; justify-content: center; padding: 4px 0 3px; color: #0f172a; }
+  body.measure .card .st { height: calc(var(--st-h) + 7px); }
+  .card .tv { min-height: 1.2em; white-space: nowrap; }
+  .card .st svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+  body.halb .card .fm { display: block; }
+
+  .tag {
+    display: none; position: absolute; top: -11px; right: 8px;
+    background: #334155; color: #fff; font-size: 11px; font-weight: 600;
+    padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+  }
+  body.solution .tag { display: block; }
+
+  .term {
+    min-width: 130px; max-width: 260px; padding: 10px 30px 10px 14px;
+    border: 2px solid #64748b; border-radius: 10px; background: #f1f5f9;
+    box-shadow: 0 2px 6px rgba(15,23,42,.10);
+    font-weight: 800; font-size: 17px; text-align: center;
+  }
+  .term .lbl { display: block; min-height: 1.2em; outline: none; overflow-wrap: anywhere; }
+  .term .lbl[contenteditable="true"] {
+    background: #fff; border-radius: 4px; cursor: text; box-shadow: inset 0 0 0 2px #93c5fd;
+    user-select: text; -webkit-user-select: text;
+  }
+  .term .del {
+    position: absolute; top: 4px; right: 4px; min-height: 0; width: 22px; height: 22px; padding: 0;
+    border: none; background: transparent; color: #64748b; font-size: 16px; line-height: 22px; border-radius: 6px;
+  }
+  .term .del:hover { background: rgba(0,0,0,.08); color: #b91c1c; }
+
+  /* ---------- Kontextmenü ---------- */
+  #menu {
+    position: fixed; z-index: 9500; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(15,23,42,.18); padding: 10px; min-width: 200px; font-size: 14px;
+  }
+  #menu .sw { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; max-width: 260px; }
+  #menu .sw button {
+    width: 30px; height: 30px; min-height: 0; padding: 0; border-radius: 50%; border-width: 2px;
+  }
+  #menu .act { display: block; width: 100%; text-align: left; border: none; padding: 7px 8px; min-height: 0; }
+  #menu .act:hover { background: #f1f5f9; }
+  #menu .cap { font-size: 12px; color: #64748b; margin-bottom: 6px; }
+
+  /* ---------- eigener Dialog (statt prompt/confirm, die in manchen Ansichten blockiert sind) ---------- */
+  #dlg { position: fixed; inset: 0; z-index: 9800; background: rgba(15,23,42,.35); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  #dlg[hidden] { display: none; }
+  #dlg .box { background: #fff; border-radius: 14px; padding: 18px 18px 14px; width: min(420px, 100%); box-shadow: 0 20px 50px rgba(15,23,42,.3); }
+  #dlg p { margin: 0 0 12px; font-size: 15px; line-height: 1.4; white-space: pre-line; }
+  #dlg input { width: 100%; font: inherit; font-size: 16px; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 12px; }
+  #dlg .btns { display: flex; justify-content: flex-end; gap: 8px; }
+  #dlg .primary { background: #1e293b; color: #fff; border-color: #1e293b; }
+
+  /* ---------- Markieren der funktionellen Gruppe ---------- */
+  .st .hl .ha { fill: #fde047; opacity: 0; }
+  .st .hl .hb { stroke: #fde047; stroke-width: 16; stroke-linecap: round; opacity: 0; }
+  .st .hl .hp { stroke: #fde047; stroke-width: 11; stroke-linecap: round; opacity: 0; }
+  .st .hl .on { opacity: .95; }
+  body.mark .card .st .hl .ha:not(.on):hover { opacity: .35; }
+  body.mark #board, body.mark .item { cursor: crosshair; }
+  .card.warn { outline: 3px dashed #dc2626; outline-offset: 4px; }
+
+  /* ---------- Beschriftung der Stoffklassen ---------- */
+  #labels { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 3; }
+  .clab {
+    position: absolute; transform: translateY(-100%); background: #fff; border: 2px solid #64748b; border-radius: 10px;
+    padding: 6px 10px; font-size: 13px; line-height: 1.35; cursor: pointer; box-shadow: 0 2px 8px rgba(15,23,42,.12);
+  }
+  .clab:hover { background: #f8fafc; }
+  .clab .cn { font-weight: 700; font-size: 15px; }
+  .clab.empty .cn { font-weight: 600; color: #475569; font-style: italic; }
+  .clab .ed { color: #94a3b8; font-weight: 400; font-size: 12px; }
+  .clab.bad { border-color: #dc2626 !important; background: #fef2f2; }
+  .clab.ok { border-color: #16a34a !important; background: #f0fdf4; }
+  .clab .fgv.on { background: #fde047; border-radius: 4px; padding: 0 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .clab .lh { margin-top: 5px; padding-top: 5px; border-top: 1px dashed #fca5a5; color: #9a3412; font-size: 12.5px; }
+  @media print { .clab .lh, .clab .ed { display: none; } }
+
+  /* ---------- Seitenleiste rechts: Ordnungssystem, Überprüfen, Hilfen ---------- */
+  #side {
+    width: 300px; flex: none; overflow-y: auto; background: #f8fafc; border-left: 1px solid #e2e8f0;
+    padding: 10px 12px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14px;
+  }
+  #side h3 { margin: 2px 0 0; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+  #side h3 button { min-height: 0; padding: 2px 8px; font-size: 13px; }
+  #sys { width: 100%; min-height: 110px; resize: vertical; font: inherit; font-size: 14px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; }
+  #who { width: 100%; font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 8px; }
+  #side .lbl2 { font-size: 12px; color: #64748b; margin-bottom: -6px; }
+  #btnCheck { background: #15803d; border-color: #15803d; color: #fff; font-weight: 700; font-size: 15px; min-height: 42px; }
+  #btnCheck:hover { background: #166534; }
+  #helpBox { border-radius: 10px; padding: 10px 12px; background: #fff7ed; border: 1px solid #fdba74; line-height: 1.45; }
+  #helpBox.ok { background: #f0fdf4; border-color: #86efac; }
+  #helpBox .hh { font-weight: 700; margin-bottom: 4px; }
+  #helpBox ul { margin: 6px 0 0; padding-left: 18px; }
+  #btnMoreHelp { margin-top: 8px; width: 100%; background: #fff; border-color: #fdba74; }
+  #progress { margin: 0; padding-left: 0; list-style: none; font-size: 13px; color: #475569; }
+  #progress li { padding: 3px 0 3px 24px; position: relative; }
+  #progress li::before { content: "○"; position: absolute; left: 4px; color: #94a3b8; }
+  #progress li.ok { color: #166534; }
+  #progress li.ok::before { content: "✔"; color: #16a34a; }
+  #btnPdf { font-weight: 600; }
+  button.tidy { background: #1d4ed8; border-color: #1d4ed8; color: #fff; font-weight: 600; }
+  button.tidy:hover { background: #1e40af; }
+  button.tidy[hidden] { display: none; }
+  #pdfLink { font-size: 13px; line-height: 1.4; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 8px 10px; }
+  #pdfLink a { font-weight: 700; color: #1d4ed8; }
+  #btnPdf.busy, #btnPrint.busy { opacity: .6; pointer-events: none; }
+  #btnPdf.locked, #btnPrint.locked, #btnUndo.locked { opacity: .55; }
+  #sideTab { display: none; }
+  body.noside #side { display: none; }
+  body.noside #sideTab {
+    display: block; position: fixed; right: 0; top: 45%; z-index: 7000; border-radius: 10px 0 0 10px;
+    background: #15803d; color: #fff; border-color: #15803d; font-weight: 600;
+  }
+  #task ol { margin: 6px 0 4px; padding-left: 22px; max-width: 1000px; line-height: 1.45; }
+  #printHead { display: none; }
+
+  /* ---------- Formular-Dialog ---------- */
+  #fdlg { position: fixed; inset: 0; z-index: 9800; background: rgba(15,23,42,.35); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  #fdlg[hidden] { display: none; }
+  #fdlg .box { background: #fff; border-radius: 14px; padding: 18px; width: min(480px, 100%); box-shadow: 0 20px 50px rgba(15,23,42,.3); }
+  #fdlg h4 { margin: 0 0 12px; font-size: 16px; }
+  #fdlg label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 10px; }
+  #fdlg input, #fdlg textarea { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 15px; font-weight: 400; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
+  #fdlg textarea { min-height: 70px; resize: vertical; }
+  #fdlg .btns { display: flex; justify-content: flex-end; gap: 8px; }
+  #fdlg .primary { background: #1e293b; color: #fff; border-color: #1e293b; }
+
+  /* ---------- Druck ---------- */
+  @media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    body { display: block; height: auto; overflow: visible; background: #fff; }
+    #bar, #task, #hint, #menu, #stack, #btnSolution, #tray, #side, #sideTab, #fdlg, #dlg { display: none !important; }
+    #printHead { display: block; margin: 0 0 8px; font-size: 12px; }
+    #printHead h1 { font-size: 17px; margin: 0 0 4px; }
+    #printHead .sys { white-space: pre-wrap; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; margin-top: 4px; }
+    .clab { box-shadow: none; }
+    .card.warn { outline: none; }
+    #work { display: block; }
+    #wrap { overflow: visible; background: #fff; }
+    #board { background-image: none; }
+    .item { box-shadow: none !important; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<header id="bar">
+  <div class="group"><span class="title">🧪 Advance Organizer: Stoffklassen der Organischen Chemie <span class="by">– erstellt von Markus Seitz</span></span></div>
+  <div class="group">
+    <button id="btnUndo" class="locked" title="Letzten Schritt rückgängig machen (Strg+Z)">↶ Zurück</button>
+    <button id="btnTerm" title="Ein neues Oberbegriff-Kärtchen anlegen">＋ Begriff</button>
+    <button id="btnMove" aria-pressed="true" title="Kärtchen verschieben; auf freier Fläche ziehen verschiebt die Ansicht">✋ Verschieben</button>
+    <button id="btnConnect" aria-pressed="false" title="Zwei Kärtchen nacheinander antippen, um sie zu gruppieren">🔗 Gruppieren</button>
+    <button id="btnUngroup" aria-pressed="false" title="Ein Kärtchen einer Gruppe antippen, um die Gruppe aufzulösen">✂️ Gruppierung aufheben</button>
+    <button id="btnMark" aria-pressed="false" title="In der Strukturformel auf die Atome der funktionellen Gruppe tippen">🖍 Markieren</button>
+    <label class="toggle"><input type="checkbox" id="chkStruct"> Halbstrukturformel anzeigen</label>
+  </div>
+  <div class="group">
+    <button id="zoomOut" title="Verkleinern">−</button>
+    <button id="zoomReset" title="Originalgröße">100 %</button>
+    <button id="zoomIn" title="Vergrößern">+</button>
+  </div>
+  <div class="group">
+    <button id="btnSave">💾 Als Datei speichern</button>
+    <button id="btnLoad">📂 Datei laden</button>
+    <input type="file" id="fileIn" accept=".json,application/json" hidden>
+    <button id="btnTidy2" class="tidy" hidden title="Gruppen ordentlich anordnen">📐 Ausrichten</button>
+    <button id="btnPrint" class="locked" title="Verfügbar, sobald alles korrekt ausgefüllt ist">📄 Als PDF herunterladen</button>
+    <button id="btnFull">⛶ Vollbild</button>
+    <button id="btnShowTask" title="Arbeitsauftrag wieder einblenden">📋 Arbeitsauftrag einblenden</button>
+  </div>
+  <button id="btnSolution" title="Für die Lehrkraft">Lösungshinweis</button>
+</header>
+
+<details id="task" open>
+  <summary>Arbeitsauftrag <button id="btnHideTask" title="Arbeitsauftrag ausblenden, um mehr Platz zu haben">✕ Arbeitsauftrag ausblenden</button></summary>
+  <ol>
+    <li>Ziehe die Karten auf die Arbeitsfläche.</li>
+    <li>Gruppiere die Karten nach einem für dich sinnvollen System.</li>
+    <li>Überprüfe dein Ordnungssystem und passe es gegebenenfalls unter Berücksichtigung der Hilfestellungen an.</li>
+    <li>Sobald dein Ordnungsprinzip korrekt ist, klickst du auf den Namen der Stoffklasse und gibst diesen ein.</li>
+    <li>Markiere zum Schluss die funktionelle Gruppe und benenne diese.</li>
+    <li>Wenn alles korrekt ausgefüllt ist, kannst du die Seite als pdf-Datei runterladen und in deinen Aufschrieb einfügen.</li>
+  </ol>
+  <p class="help">Bedienung: Kärtchen aus der linken Spalte auf die Fläche ziehen (zurück in die Spalte ziehen legt sie wieder ab). Im Modus „✋ Verschieben“ Kärtchen frei anordnen; freie Fläche ziehen verschiebt die Ansicht · „＋ Begriff“ legt ein Oberbegriff-Kärtchen an (Doppelklick/Doppeltippen zum Umbenennen) · „🔗 Gruppieren“ und dann zwei Kärtchen antippen: Sie werden gruppiert und lassen sich gemeinsam verschieben · „✂️ Gruppierung aufheben“ und ein Kärtchen der Gruppe antippen löst die Gruppe auf · Klick auf den Gruppenrahmen: Farbe der Gruppe ändern · Kante des Gruppenrahmens ziehen: Kärtchen der Gruppe ordnen sich neu an (schmaler = mehr Reihen, breiter = ursprüngliche Anordnung) · „🖍 Markieren“ und in der Strukturformel auf ein Atom tippen: Atom wird gelb markiert (nochmal tippen hebt die Markierung auf) · Dein Ergebnis wird automatisch überprüft – Hilfen erscheinen rechts und an den Beschriftungen · Über jeder richtigen Gruppe auf „✎ Name der Stoffklasse“ klicken · Rechtsklick oder langes Tippen auf ein Kärtchen: Farbe wählen · Dein Stand wird automatisch im Browser gespeichert.</p>
+</details>
+
+<div id="printHead"><h1>Advance Organizer: Stoffklassen der Organischen Chemie</h1><div id="phWho"></div></div>
+<div id="work">
+  <aside id="tray">
+    <div class="trayhead">Kärtchen <span id="trayCount"></span><small>nach rechts auf die Fläche ziehen · zurückziehen legt sie wieder ab</small></div>
+    <div id="trayList"></div>
+  </aside>
+  <main id="wrap">
+    <div id="sizer">
+      <div id="board">
+        <div id="stack"></div>
+        <svg id="links" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="edges"></div>
+        <div id="labels"></div>
+      </div>
+    </div>
+  </main>
+  <aside id="side">
+    <h3>✔ Überprüfung &amp; Hilfen <button id="btnHideSide" title="Leiste ausblenden">⟩</button></h3>
+    <div class="lbl2">Name (erscheint auf der PDF-Datei)</div>
+    <input id="who" type="text" maxlength="60" placeholder="Vor- und Nachname">
+    <div id="helpBox" hidden><div class="hh" id="helpHead"></div><div id="helpText"></div><button id="btnMoreHelp">💡 Nächste Hilfestufe</button></div>
+    <ol id="progress">
+      <li data-p="0">Alle Karten auf der Arbeitsfläche</li>
+      <li data-p="2">Karten nach funktionellen Gruppen gruppiert</li>
+      <li data-p="3">Stoffklassen und funktionelle Gruppen benannt</li>
+      <li data-p="4">Funktionelle Gruppen markiert</li>
+    </ol>
+    <button id="btnTidy" class="tidy" hidden title="Gruppen ordentlich anordnen">📐 Ausrichten</button>
+    <button id="btnPdf" class="locked" title="Verfügbar, sobald alles korrekt ausgefüllt ist">📄 Als PDF herunterladen</button>
+    <div id="pdfLink" hidden></div>
+  </aside>
+</div>
+<button id="sideTab">✔ Überprüfung &amp; Hilfen</button>
+
+<div id="hint" hidden></div>
+<div id="menu" hidden></div>
+<div id="fdlg" hidden>
+  <div class="box" role="dialog" aria-modal="true">
+    <h4 id="fdlgTitle"></h4>
+    <div id="fdlgFields"></div>
+    <div class="btns"><button id="fdlgCancel">Abbrechen</button><button id="fdlgOk" class="primary">Übernehmen</button></div>
+  </div>
+</div>
+<div id="dlg" hidden>
+  <div class="box" role="dialog" aria-modal="true">
+    <p id="dlgText"></p>
+    <input id="dlgInput" type="text" maxlength="80" autocomplete="off">
+    <div class="btns"><button id="dlgCancel"></button><button id="dlgOk" class="primary"></button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/* =========================================================
+   1. Daten: die 24 Stoffkärtchen
+   Molekül-Notation für die Valenzstrichformel:
+   a = Atome [Element, x, y, ("ring" = Eckpunkt im Benzolring)]
+   b = Bindungen [Atom i, Atom j, Bindungsordnung, ("r" = Ringdoppelbindung)]
+   Wasserstoffatome werden automatisch ergänzt.
+   ========================================================= */
+const chain = (n) => ({
+  a: Array.from({ length: n }, (_, i) => ["C", i, 0]),
+  b: Array.from({ length: n - 1 }, (_, i) => [i, i + 1, 1])
+});
+const ext = (base, atoms, bonds) => ({ a: base.a.concat(atoms), b: base.b.concat(bonds) });
+
+const R = (k) => [Math.round(Math.cos(k * Math.PI / 3) * 1000) / 1000, Math.round(Math.sin(k * Math.PI / 3) * 1000) / 1000];
+
+const SUBSTANCES = [
+  { id: "methan", name: "Methan", trivial: "", formula: "CH4", life: "🐄 Kuh / Biogas", cls: "Alkan",
+    mol: { a: [["C", 0, 0]], b: [] } },
+  { id: "ethanol", name: "Ethanol", trivial: "", formula: "CH3–CH2–OH", life: "🍸 Spirituosen", cls: "Alkohol",
+    mol: { a: [["C", 0, 0], ["C", 1, 0], ["O", 2, 0]], b: [[0, 1, 1], [1, 2, 1]] } },
+  { id: "propanon", name: "Propanon", trivial: "Aceton", formula: "CH3–CO–CH3", life: "💅 Nagellackentferner", cls: "Keton",
+    mol: ext(chain(3), [["O", 1, -1]], [[1, 3, 2]]) },
+  { id: "methanal", name: "Methanal", trivial: "Formaldehyd", formula: "H–CHO", life: "🧴 Desinfektion / Konservierung", cls: "Aldehyd",
+    mol: { a: [["C", 0, 0], ["O", 1, 0]], b: [[0, 1, 2]] } },
+  { id: "ethansaeure", name: "Ethansäure", trivial: "Essigsäure", formula: "CH3–COOH", life: "🥗 Essig", cls: "Carbonsäure",
+    mol: ext(chain(2), [["O", 1, -1], ["O", 2, 0]], [[1, 2, 2], [1, 3, 1]]) },
+  { id: "ethen", name: "Ethen", trivial: "", formula: "CH2=CH2", life: "🍌 Reifegas für Bananen", cls: "Alken",
+    mol: { a: [["C", 0, 0], ["C", 1, 0]], b: [[0, 1, 2]] } },
+  { id: "ethin", name: "Ethin", trivial: "", formula: "HC≡CH", life: "🔥 Schweißen", cls: "Alkin",
+    mol: { a: [["C", 0, 0], ["C", 1, 0]], b: [[0, 1, 3]] } },
+  { id: "essigester", name: "Ethansäureethylester", trivial: "", formula: "CH3–COO–CH2–CH3", life: "@glue Lösungsmittel im Klebstoff", cls: "Ester",
+    mol: { a: [["C", 0, 0], ["C", 1, 0], ["O", 1, -1], ["O", 2, 0], ["C", 3, 0], ["C", 4, 0]],
+           b: [[0, 1, 1], [1, 2, 2], [1, 3, 1], [3, 4, 1], [4, 5, 1]] } },
+  { id: "oktan", name: "Oktan", trivial: "", formula: "CH3–(CH2)6–CH3", life: "⛽ Benzin", cls: "Alkan",
+    mol: chain(8) },
+  { id: "propantriol", name: "Propantriol", trivial: "Glycerin", formula: "CH2(OH)–CH(OH)–CH2(OH)", life: "🧴 Kosmetik", cls: "Alkohol",
+    mol: ext(chain(3), [["O", 0, 1], ["O", 1, 1], ["O", 2, 1]], [[0, 3, 1], [1, 4, 1], [2, 5, 1]]) },
+  { id: "butansaeure", name: "Butansäure", trivial: "Buttersäure", formula: "CH3–CH2–CH2–COOH", life: "🧈 ranzige Butter", cls: "Carbonsäure",
+    mol: ext(chain(4), [["O", 3, -1], ["O", 4, 0]], [[3, 4, 2], [3, 5, 1]]) },
+  { id: "butanal", name: "Butanal", trivial: "", formula: "CH3–CH2–CH2–CHO", life: "🛞 Gummiherstellung", cls: "Aldehyd",
+    mol: ext(chain(4), [["O", 3, -1]], [[3, 4, 2]]) },
+  { id: "butanon", name: "Butanon", trivial: "", formula: "CH3–CO–CH2–CH3", life: "🥫 Lösungsmittel / Kleber", cls: "Keton",
+    mol: ext(chain(4), [["O", 1, -1]], [[1, 4, 2]]) },
+  { id: "ethandiol", name: "Ethandiol", trivial: "Glycol", formula: "HO–CH2–CH2–OH", life: "❄️ Frostschutzmittel", cls: "Alkohol",
+    mol: { a: [["O", 0, 0], ["C", 1, 0], ["C", 2, 0], ["O", 3, 0]], b: [[0, 1, 1], [1, 2, 1], [2, 3, 1]] } },
+  { id: "butylester", name: "Butansäureethylester", trivial: "", formula: "CH3–CH2–CH2–COO–CH2–CH3", life: "🍍 Ananasaroma", cls: "Ester",
+    mol: ext(chain(4), [["O", 3, -1], ["O", 4, 0], ["C", 5, 0], ["C", 6, 0]], [[3, 4, 2], [3, 5, 1], [5, 6, 1], [6, 7, 1]]) },
+  { id: "propen", name: "Propen", trivial: "", formula: "CH2=CH–CH3", life: "🦆 Kunststoff (Polypropylen)", cls: "Alken",
+    mol: { a: chain(3).a, b: [[0, 1, 2], [1, 2, 1]] } },
+  { id: "propin", name: "Propin", trivial: "", formula: "HC≡C–CH3", life: "🔥 Schneidbrenner", cls: "Alkin",
+    mol: { a: chain(3).a, b: [[0, 1, 3], [1, 2, 1]] } },
+  { id: "butan", name: "Butan", trivial: "", formula: "CH3–CH2–CH2–CH3", life: "@gas Campinggas", cls: "Alkan",
+    mol: chain(4) },
+  { id: "propansaeure", name: "Propansäure", trivial: "", formula: "CH3–CH2–COOH", life: "🍞 Konservierungsstoff", cls: "Carbonsäure",
+    mol: ext(chain(3), [["O", 2, -1], ["O", 3, 0]], [[2, 3, 2], [2, 4, 1]]) },
+  { id: "methanol", name: "Methanol", trivial: "", formula: "CH3–OH", life: "☠️ giftig (Gefahrensymbole)", cls: "Alkohol",
+    mol: { a: [["C", 0, 0], ["O", 1, 0]], b: [[0, 1, 1]] } },
+  { id: "methylpropan", name: "Methylpropan", trivial: "", formula: "CH3–CH(CH3)–CH3", life: "🔥 Feuerzeuggas", cls: "Alkan",
+    mol: ext(chain(3), [["C", 1, 2]], [[1, 3, 1]]) },
+  { id: "benzaldehyd", name: "Phenylmethanal", trivial: "Benzaldehyd", formula: "C6H5–CHO", life: "@almond Bittermandelaroma", cls: "Aldehyd (aromatisch)",
+    mol: { a: [0, 1, 2, 3, 4, 5].map(k => ["C", R(k)[0], R(k)[1], "ring"]).concat([["C", 2, 0], ["O", 2, -1]]),
+           b: [[0, 1, 2, "r"], [1, 2, 1], [2, 3, 2, "r"], [3, 4, 1], [4, 5, 2, "r"], [5, 0, 1], [0, 6, 1], [6, 7, 2]],
+           rc: [0, 0] } },
+  { id: "methansaeure", name: "Methansäure", trivial: "Ameisensäure", formula: "H–COOH", life: "🐜 Ameisengift", cls: "Carbonsäure",
+    mol: { a: [["H", -1, 0], ["C", 0, 0], ["O", 0, -1], ["O", 1, 0]], b: [[0, 1, 1], [1, 2, 2], [1, 3, 1]] } },
+  { id: "propan2ol", name: "Propan-2-ol", trivial: "", formula: "CH3–CH(OH)–CH3", life: "🧽 Glasreiniger", cls: "Alkohol",
+    mol: ext(chain(3), [["O", 1, 1]], [[1, 3, 1]]) }
+];
+
+/* Eigene Bilder für Alltagsbezüge, für die es kein passendes Emoji gibt */
+const ICONS = {
+  // Mandel (Bittermandel)
+  almond: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <defs><radialGradient id="almG" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#e0a46b"/><stop offset=".6" stop-color="#b8743a"/><stop offset="1" stop-color="#8a5226"/></radialGradient></defs>
+    <path d="M32 3 C44 13 53 29 50 45 C48 55 41 61 32 61 C23 61 16 55 14 45 C11 29 20 13 32 3 Z" fill="url(#almG)" stroke="#6f3f1b" stroke-width="1.5"/>
+    <g fill="none" stroke="#7a4520" stroke-width="1.3" stroke-linecap="round" opacity=".55">
+      <path d="M30 14 C26 24 25 36 27 50"/><path d="M36 13 C39 24 40 36 38 51"/><path d="M23 26 C21 34 21 42 23 50"/>
+      <path d="M42 26 C44 34 44 42 42 50"/><path d="M32 18 C31 30 31 42 32 55"/>
+    </g>
+    <path d="M24 16 C21 22 19 28 19 34" fill="none" stroke="#f4c99a" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>
+  </svg>`,
+  // Campinggas-Kartusche
+  gas: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <rect x="28" y="3" width="8" height="8" rx="1.5" fill="#9ca3af" stroke="#4b5563" stroke-width="1.2"/>
+    <rect x="24" y="10" width="16" height="5" rx="1.5" fill="#6b7280"/>
+    <path d="M10 30 C10 19 20 14 32 14 C44 14 54 19 54 30 Z" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="1.5"/>
+    <rect x="10" y="28" width="44" height="30" rx="3" fill="#2563eb" stroke="#1e3a8a" stroke-width="1.5"/>
+    <rect x="10" y="35" width="44" height="15" fill="#fff"/>
+    <path d="M32 37.5 C35.5 41 37 43.5 35.5 46.5 C34.5 48.5 29.5 48.5 28.5 46.5 C27 43.5 29 41.5 30.5 40 C30.6 42 31.5 43 32.5 43.2 C32 41.2 32 39.5 32 37.5 Z" fill="#f97316"/>
+    <rect x="9" y="56" width="46" height="5" rx="2" fill="#1e3a8a"/>
+    <path d="M15 20 C19 17 24 16 28 16" fill="none" stroke="#93c5fd" stroke-width="2" stroke-linecap="round"/>
+  </svg>`,
+  // Klebstofftube (Alleskleber)
+  glue: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <rect x="27" y="1.5" width="10" height="10" rx="2" fill="#111827"/>
+    <rect x="28.5" y="11" width="7" height="5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+    <path d="M21 16 H43 C45 16 46 17 46 19 L48 52 H16 L18 19 C18 17 19 16 21 16 Z" fill="#facc15" stroke="#a16207" stroke-width="1.5"/>
+    <path d="M21 20 V48" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="18.5" y="26" width="27" height="15" rx="1.5" fill="#111827"/>
+    <text x="32" y="36" font-family="Arial, Helvetica, sans-serif" font-size="6.5" font-weight="700" fill="#facc15" text-anchor="middle" textLength="22" lengthAdjust="spacingAndGlyphs">KLEBER</text>
+    <rect x="14" y="51" width="36" height="9" rx="1.5" fill="#eab308" stroke="#a16207" stroke-width="1.5"/>
+    <path d="M18 53 V58 M22 53 V58 M26 53 V58 M30 53 V58 M34 53 V58 M38 53 V58 M42 53 V58 M46 53 V58" stroke="#a16207" stroke-width="1"/>
+  </svg>`
+};
+const iconHTML = t => (t[0] === "@" && ICONS[t.slice(1)]) ? ICONS[t.slice(1)] : t;
+const SUB_BY_ID = Object.fromEntries(SUBSTANCES.map(s => [s.id, s]));
+
+/* =========================================================
+   2. Valenzstrichformel als SVG erzeugen
+   ========================================================= */
+function molSVG(mol) {
+  const U = 42;                         // Bindungslänge in px
+  const FS = 18;                        // Schriftgröße der Elementsymbole
+  const LP = { O: 2, Cl: 3 };           // nichtbindende Elektronenpaare
+  const VAL = { C: 4, O: 2, Cl: 1 };
+  const atoms = mol.a.map(([el, x, y, f]) => ({ el, x, y, ring: f === "ring" }));
+  const bonds = mol.b.map(([i, j, o, r]) => ({ i, j, o: o || 1, r: r === "r" }));
+  const key = (x, y) => Math.round(x * 100) + "," + Math.round(y * 100);
+  const occ = new Set(atoms.map(a => key(a.x, a.y)));
+  const D = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  const DIAG = [[-0.75, -0.75], [0.75, -0.75], [-0.75, 0.75], [0.75, 0.75]];
+  const heavy = atoms.length;
+
+  for (let k = 0; k < heavy; k++) {
+    const a = atoms[k];
+    if (a.ring || !VAL[a.el]) continue;
+    const mine = bonds.filter(b => b.i === k || b.j === k);
+    let n = VAL[a.el] - mine.reduce((s, b) => s + b.o, 0);
+    if (n <= 0) continue;
+    const vecs = mine.map(b => {
+      const o = atoms[b.i === k ? b.j : b.i];
+      const dx = o.x - a.x, dy = o.y - a.y, l = Math.hypot(dx, dy);
+      return [dx / l, dy / l];
+    });
+    let opp = null;
+    if (vecs.length) {
+      opp = Object.keys(D).find(d => D[d][0] * -vecs[0][0] + D[d][1] * -vecs[0][1] > 0.9) || null;
+    }
+    const triple = mine.some(b => b.o === 3);
+    const order = (a.el !== "C" || triple)
+      ? [opp, "up", "down", "left", "right"]
+      : ["up", "down", opp, "left", "right"];
+    const tryPlace = (dx, dy) => {
+      if (n <= 0) return;
+      if (vecs.some(v => v[0] * dx + v[1] * dy > 0.9 * Math.hypot(dx, dy))) return;
+      const kk = key(a.x + dx, a.y + dy);
+      if (occ.has(kk)) return;
+      occ.add(kk);
+      atoms.push({ el: "H", x: a.x + dx, y: a.y + dy });
+      bonds.push({ i: k, j: atoms.length - 1, o: 1 });
+      n--;
+    };
+    order.forEach(d => d && tryPlace(D[d][0], D[d][1]));
+    DIAG.forEach(([dx, dy]) => tryPlace(dx, dy));
+  }
+
+  /* nichtbindende Elektronenpaare (als Striche) an O und Cl */
+  const pairs = [];
+  const rot = ([x, y], deg) => { const r = deg * Math.PI / 180; return [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)]; };
+  for (let k = 0; k < atoms.length; k++) {
+    const a = atoms[k], n = LP[a.el];
+    if (!n) continue;
+    const vecs = bonds.filter(b => b.i === k || b.j === k).map(b => {
+      const o = atoms[b.i === k ? b.j : b.i];
+      const dx = o.x - a.x, dy = o.y - a.y, l = Math.hypot(dx, dy);
+      return [dx / l, dy / l];
+    });
+    let dirs = [];
+    if (vecs.length === 1) {
+      const opp = [-vecs[0][0], -vecs[0][1]];
+      dirs = n === 2 ? [rot(opp, -60), rot(opp, 60)] : [opp, rot(opp, -90), rot(opp, 90)];
+    } else if (vecs.length === 2 && vecs[0][0] * vecs[1][0] + vecs[0][1] * vecs[1][1] < -0.9) {
+      dirs = [rot(vecs[0], 90), rot(vecs[0], -90)];
+    } else {
+      dirs = Object.values(D).filter(d => !vecs.some(v => v[0] * d[0] + v[1] * d[1] > 0.7));
+    }
+    dirs.slice(0, n).forEach(d => pairs.push({ a, d }));
+  }
+
+  const xs = atoms.map(a => a.x), ys = atoms.map(a => a.y);
+  const pad = 0.62;
+  const minX = Math.min(...xs) - pad, minY = Math.min(...ys) - pad;
+  const W = (Math.max(...xs) + pad - minX) * U, H = (Math.max(...ys) + pad - minY) * U;
+  const P = a => [(a.x - minX) * U, (a.y - minY) * U];
+  // Freiraum um ein Elementsymbol als Ellipse (halbe Breite / halbe Höhe + Abstand)
+  const RX = { C: 12, H: 12, O: 12.5, Cl: 16 }, RY = 11.5;
+  const rad = (a, ux, uy) => {
+    if (a.ring) return 0;
+    const rx = RX[a.el] || 12;
+    return 1 / Math.sqrt((ux / rx) ** 2 + (uy / RY) ** 2);
+  };
+  const f = v => v.toFixed(1);
+  let out = "";
+  // tatsächlich gezeichnete Ausdehnung (für einen eng anliegenden Bildausschnitt)
+  const E = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  const ext = (x, y) => { E.x0 = Math.min(E.x0, x); E.y0 = Math.min(E.y0, y); E.x1 = Math.max(E.x1, x); E.y1 = Math.max(E.y1, y); };
+
+  bonds.forEach(b => {
+    const A = atoms[b.i], B = atoms[b.j];
+    let [x1, y1] = P(A), [x2, y2] = P(B);
+    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+    const rA = rad(A, ux, uy), rB = rad(B, ux, uy);
+    x1 += ux * rA; y1 += uy * rA; x2 -= ux * rB; y2 -= uy * rB;
+    const nx = -uy, ny = ux;
+    const line = (o, s = 0) => {
+      const sx = ux * s, sy = uy * s;
+      ext(x1 + nx * o + sx, y1 + ny * o + sy); ext(x2 + nx * o - sx, y2 + ny * o - sy);
+      out += `<line x1="${f(x1 + nx * o + sx)}" y1="${f(y1 + ny * o + sy)}" x2="${f(x2 + nx * o - sx)}" y2="${f(y2 + ny * o - sy)}"/>`;
+    };
+    if (b.o === 1) line(0);
+    else if (b.o === 2 && b.r) {
+      line(0);
+      const [cx, cy] = [(mol.rc[0] - minX) * U, (mol.rc[1] - minY) * U];
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      const side = ((cx - mx) * nx + (cy - my) * ny) > 0 ? 6 : -6;
+      line(side, L * 0.16);
+    } else if (b.o === 2) { line(-3.2); line(3.2); }
+    else { line(0); line(-4.8); line(4.8); }
+  });
+
+  pairs.forEach(({ a, d }) => {
+    const [x, y] = P(a);
+    const dist = rad(a, d[0], d[1]) + 2.5;
+    const cx = x + d[0] * dist, cy = y + d[1] * dist, hx = -d[1] * 6, hy = d[0] * 6;
+    ext(cx - hx, cy - hy); ext(cx + hx, cy + hy);
+    out += `<line x1="${f(cx - hx)}" y1="${f(cy - hy)}" x2="${f(cx + hx)}" y2="${f(cy + hy)}"/>`;
+  });
+
+  atoms.forEach(a => {
+    if (a.ring) return;
+    const [x, y] = P(a);
+    const hw = a.el === "Cl" ? 10 : 7;
+    ext(x - hw, y - 7); ext(x + hw, y + 7);
+    out += `<text x="${f(x)}" y="${f(y + FS * 0.358)}">${a.el}</text>`;   // Großbuchstabe exakt mittig
+  });
+
+  // Markier-Ebene (unter der Formel): Kreis je Atom, breite Linie je Bindung
+  let hl = "";
+  bonds.forEach(b => {
+    const [x1, y1] = P(atoms[b.i]), [x2, y2] = P(atoms[b.j]);
+    hl += `<line class="hb" data-i="${b.i}" data-j="${b.j}" x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`;
+  });
+  // freie Elektronenpaare gehören zum jeweiligen Atom und werden mit ihm markiert
+  pairs.forEach(({ a, d }) => {
+    const k = atoms.indexOf(a), [x, y] = P(a);
+    const dist = rad(a, d[0], d[1]) + 2.5;
+    const cx = x + d[0] * dist, cy = y + d[1] * dist, hx = -d[1] * 6, hy = d[0] * 6;
+    hl += `<line class="hp" data-a="${k}" x1="${f(cx - hx)}" y1="${f(cy - hy)}" x2="${f(cx + hx)}" y2="${f(cy + hy)}"/>`;
+  });
+  atoms.forEach((a, k) => {
+    if (a.ring) return;
+    const [x, y] = P(a);
+    hl += `<circle class="ha" data-a="${k}" cx="${f(x)}" cy="${f(y)}" r="${a.el === "Cl" ? 15 : 13}"/>`;
+  });
+  mol.atoms = atoms; mol.bondList = bonds; mol.pos = atoms.map(P);
+
+  const SC = 0.72;                       // Anzeigegröße der Formeln (verkleinert)
+  const M = 6;                          // Rand, damit die gelbe Markierung nicht abgeschnitten wird
+  const vx = E.x0 - M, vy = E.y0 - M, vw = E.x1 - E.x0 + 2 * M, vh = E.y1 - E.y0 + 2 * M;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(vx)} ${f(vy)} ${f(vw)} ${f(vh)}" width="${f(vw * SC)}" height="${f(vh * SC)}" role="img">` +
+    `<g class="hl">${hl}</g>` +
+    `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round">` + out.replace(/<text[^>]*>[^<]*<\/text>/g, "") + `</g>` +
+    `<g fill="currentColor" font-size="${FS}" font-family="Arial, Helvetica, sans-serif" text-anchor="middle">` +
+    (out.match(/<text[^>]*>[^<]*<\/text>/g) || []).join("") + `</g></svg>`;
+}
+SUBSTANCES.forEach(s => { s.svg = molSVG(s.mol); s.svgH = +s.svg.match(/height="([\d.]+)"/)[1]; });
+
+/* ---------- Stoffklassen und funktionelle Gruppen ---------- */
+const KEYS = ["Alkan", "Alken", "Alkin", "Alkohol", "Aldehyd", "Keton", "Carbonsäure", "Ester", "Halogenalkan"];
+const PLURAL = { Alkan: "Alkane", Alken: "Alkene", Alkin: "Alkine", Alkohol: "Alkohole", Aldehyd: "Aldehyde", Keton: "Ketone",
+                 Carbonsäure: "Carbonsäuren", Ester: "Ester", Halogenalkan: "Halogenalkane" };
+const FGNAME = { Alkan: "keine funktionelle Gruppe", Alken: "C=C-Doppelbindung", Alkin: "C≡C-Dreifachbindung",
+                 Alkohol: "Hydroxygruppe (–OH)", Aldehyd: "Aldehydgruppe (–CHO)", Keton: "Ketogruppe (Carbonylgruppe C=O in der Kette)",
+                 Carbonsäure: "Carboxygruppe (–COOH)", Ester: "Estergruppe (–COO–)", Halogenalkan: "Halogenatom (hier –Cl)" };
+const FEATURE = {
+  Alkan: "nur C- und H-Atome und nur Einfachbindungen",
+  Alken: "eine Doppelbindung zwischen zwei C-Atomen",
+  Alkin: "eine Dreifachbindung zwischen zwei C-Atomen",
+  Alkohol: "eine –OH-Gruppe an einem C-Atom (ohne doppelt gebundenes O am selben C-Atom)",
+  Aldehyd: "ein doppelt gebundenes O-Atom am Kettenende – am selben C-Atom sitzt ein H-Atom",
+  Keton: "ein doppelt gebundenes O-Atom mitten in der Kette – das C-Atom ist mit zwei weiteren C-Atomen verbunden",
+  Carbonsäure: "ein doppelt gebundenes O-Atom und eine –OH-Gruppe am selben C-Atom",
+  Ester: "ein doppelt gebundenes O-Atom und ein O-Atom, das zwei C-Atome miteinander verbindet",
+  Halogenalkan: "ein Halogenatom (hier Cl) an einem C-Atom"
+};
+const MARKTIP = {
+  Alkan: "nichts – Alkane haben keine funktionelle Gruppe. Entferne hier alle Markierungen.",
+  Alken: "die beiden C-Atome der Doppelbindung.",
+  Alkin: "die beiden C-Atome der Dreifachbindung.",
+  Alkohol: "das O-Atom und das daran gebundene H-Atom (–OH).",
+  Aldehyd: "das C-Atom mit dem doppelt gebundenen O-Atom, dieses O-Atom und das H-Atom an diesem C-Atom (–CHO).",
+  Keton: "das C-Atom mit dem doppelt gebundenen O-Atom und dieses O-Atom (C=O).",
+  Carbonsäure: "das C-Atom, beide O-Atome und das H-Atom am O-Atom (–COOH).",
+  Ester: "das C-Atom mit dem doppelt gebundenen O-Atom, dieses O-Atom und das O-Atom zwischen den beiden Kohlenstoffketten (–COO–).",
+  Halogenalkan: "die Cl-Atome."
+};
+const norm = t => String(t || "").toLowerCase().replace(/ae/g, "ä").replace(/oe/g, "ö").replace(/ue/g, "ü").replace(/[\s\-–—_.,;:()]/g, "");
+const NAME_OK = {
+  Alkan: /^alkane?$/, Alken: /^alkene?$/, Alkin: /^alkine?$/, Alkohol: /^(alkohole?|alkanole?)$/,
+  Aldehyd: /^(aldehyde?|alkanale?)$/, Keton: /^(ketone?|alkanone?)$/, Carbonsäure: /^(carbonsäuren?|karbonsäuren?|alkansäuren?)$/,
+  Ester: /^(carbonsäure)?ester$/, Halogenalkan: /^(halogenalkane?|halogenkohlenwasserstoffe?|chloralkane?|alkylhalogenide?)$/
+};
+const FG_OK = {
+  Alkan: /kein/, Alken: /doppelbindung|c=c/, Alkin: /dreifachbindung|c≡c/, Alkohol: /hydroxy|^oh(gruppe)?$/,
+  Aldehyd: /aldehyd|formyl|carbonyl|cho/, Keton: /keto|carbonyl|oxo/, Carbonsäure: /carboxy|cooh/,
+  Ester: /ester|coo(?!h)/, Halogenalkan: /halogen|chlor|^cl/
+};
+
+/* Atome der funktionellen Gruppe: req = müssen markiert sein, opt = dürfen zusätzlich markiert sein */
+function fgSets(m, key) {
+  const A = m.atoms, B = m.bondList, req = new Set(), opt = new Set();
+  const nb = k => B.filter(b => b.i === k || b.j === k).map(b => ({ k: b.i === k ? b.j : b.i, o: b.o }));
+  const isEl = (k, el) => A[k].el === el;
+  A.forEach((a, k) => {
+    if (a.ring) return;
+    const n = nb(k);
+    if (a.el === "C") {
+      const dO = n.find(x => isEl(x.k, "O") && x.o === 2);
+      const sO = n.filter(x => isEl(x.k, "O") && x.o === 1);
+      const Hs = n.filter(x => isEl(x.k, "H"));
+      const Cs = n.filter(x => isEl(x.k, "C"));
+      if (!dO) return;
+      if (key === "Carbonsäure") {
+        const oh = sO.find(x => nb(x.k).some(y => isEl(y.k, "H")));
+        if (oh) { req.add(k).add(dO.k).add(oh.k); nb(oh.k).forEach(y => { if (isEl(y.k, "H")) req.add(y.k); }); }
+      } else if (key === "Aldehyd" && Hs.length) {
+        req.add(k).add(dO.k); Hs.forEach(h => opt.add(h.k));
+      } else if (key === "Keton" && Cs.length === 2) {
+        req.add(k).add(dO.k); Cs.forEach(c => opt.add(c.k));
+      } else if (key === "Ester" && sO.length) {
+        req.add(k).add(dO.k);
+        sO.forEach(o => { req.add(o.k); nb(o.k).forEach(y => { if (isEl(y.k, "C")) opt.add(y.k); }); });
+        Cs.forEach(c => opt.add(c.k));
+      }
+    } else if (a.el === "O" && key === "Alkohol") {
+      const h = n.find(x => isEl(x.k, "H"));
+      if (h) { req.add(k).add(h.k); n.forEach(x => { if (isEl(x.k, "C")) opt.add(x.k); }); }
+    } else if (a.el === "Cl" && key === "Halogenalkan") {
+      req.add(k); n.forEach(x => opt.add(x.k));
+    }
+  });
+  if (key === "Alken" || key === "Alkin") {
+    const o = key === "Alken" ? 2 : 3;
+    B.forEach(b => { if (b.o === o && isEl(b.i, "C") && isEl(b.j, "C") && !A[b.i].ring) { req.add(b.i).add(b.j); } });
+  }
+  return { req, opt };
+}
+SUBSTANCES.forEach(s => { s.key = s.cls.startsWith("Aldehyd") ? "Aldehyd" : s.cls; s.fg = fgSets(s.mol, s.key); });
+const CLASS_COUNT = new Set(SUBSTANCES.map(s => s.key)).size;   // 8 Stoffklassen
+
+// einheitliche Höhe des Formelbereichs = höchste Formel (alle Formeln im gleichen Maßstab)
+document.documentElement.style.setProperty("--st-h", Math.ceil(Math.max(...SUBSTANCES.map(s => s.svgH))) + "px");
+
+/* =========================================================
+   3. Zustand, Farben, Hilfsfunktionen
+   ========================================================= */
+const COLORS = [
+  { name: "Gelb",   bg: "#fef3c7", bd: "#f59e0b" },
+  { name: "Orange", bg: "#ffedd5", bd: "#f97316" },
+  { name: "Rot",    bg: "#fee2e2", bd: "#ef4444" },
+  { name: "Lila",   bg: "#ede9fe", bd: "#8b5cf6" },
+  { name: "Blau",   bg: "#dbeafe", bd: "#3b82f6" },
+  { name: "Grün",   bg: "#dcfce7", bd: "#22c55e" }
+];
+const STORE_KEY = "strukturlegen-stoffklassen-v3";
+const $ = id => document.getElementById(id);
+const trayList = $("trayList"), tray = $("tray");
+const board = $("board"), sizer = $("sizer"), wrap = $("wrap"), svg = $("links"), stack = $("stack");
+const menu = $("menu"), hint = $("hint");
+const uid = () => Math.random().toString(36).slice(2, 10);
+const fmt = s => s.replace(/([A-Za-z)])(\d+)/g, "$1<sub>$2</sub>");
+
+let state = { items: [], links: [], z: 10, termColor: 0 };
+const els = new Map();
+let zoom = 1, boardW = 2400, boardH = 1600;
+let mode = "move", linkFrom = null;      // mode: "move" | "group" | "ungroup"
+const GCOL = [
+  { fill: "rgba(59,130,246,.10)",  stroke: "#3b82f6" },
+  { fill: "rgba(34,197,94,.11)",   stroke: "#16a34a" },
+  { fill: "rgba(249,115,22,.10)",  stroke: "#ea580c" },
+  { fill: "rgba(139,92,246,.10)",  stroke: "#7c3aed" },
+  { fill: "rgba(236,72,153,.09)",  stroke: "#db2777" },
+  { fill: "rgba(20,184,166,.11)",  stroke: "#0d9488" },
+  { fill: "rgba(234,179,8,.12)",   stroke: "#ca8a04" },
+  { fill: "rgba(239,68,68,.09)",   stroke: "#dc2626" },
+  { fill: "rgba(99,102,241,.10)",  stroke: "#4f46e5" },
+  { fill: "rgba(132,204,22,.12)",  stroke: "#65a30d" },
+  { fill: "rgba(120,113,108,.10)", stroke: "#57534e" }
+];
+const gColorIndex = g => (state.gc && Number.isInteger(state.gc[g]) && state.gc[g] >= 0 && state.gc[g] < GCOL.length)
+  ? state.gc[g] : [...g].reduce((a, ch) => a + ch.charCodeAt(0), 0) % GCOL.length;
+const gColor = g => GCOL[gColorIndex(g)];
+/* Farbe, die noch keine Gruppe auf der Fläche hat (sonst die am seltensten benutzte) */
+function freeGroupColor() {
+  const count = GCOL.map(() => 0);
+  new Set(state.items.filter(i => i.g && !i.inTray).map(i => i.g)).forEach(g => count[gColorIndex(g)]++);
+  const free = count.indexOf(0);
+  return free >= 0 ? free : count.indexOf(Math.min(...count));
+}
+function setGroupColor(g, i) { state.gc = state.gc || {}; state.gc[g] = i; drawLinks(); save(); }
+const groupOf = it => it.g ? state.items.filter(i => i.g === it.g && !i.inTray) : [it];
+/* Gruppen mit weniger als zwei Mitgliedern auflösen */
+function cleanGroups() {
+  const n = {};
+  state.items.forEach(i => { if (i.g && !i.inTray) n[i.g] = (n[i.g] || 0) + 1; });
+  state.items.forEach(i => { if (i.g && (i.inTray || n[i.g] < 2)) i.g = null; });
+}
+let drag = null, lastTap = { id: null, t: 0 };
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+function freshState() {
+  const items = shuffle(SUBSTANCES).map((s, i) => ({
+    id: uid(), type: "card", sid: s.id, x: 0, y: 0, color: null, z: 10 + i, inTray: true
+  }));
+  return { items, links: [], z: 10 + items.length, termColor: 0, stack: null };
+}
+
+/* Startverteilung: Kärtchen in sauberen Reihen (gleiche Höhe) in der Ablage auslegen */
+function layoutFresh() {
+  const x0 = 26, y0 = 24, gap = 16, maxW = Math.max(900, Math.min(1500, wrap.clientWidth - 60));
+  let x = x0, y = y0, rowH = 0, usedW = 0;
+  state.items.filter(i => i.type === "card").forEach(it => {
+    const el = els.get(it.id), w = el.offsetWidth, h = el.offsetHeight;
+    if (x > x0 && x + w > x0 + maxW) { x = x0; y += rowH + gap; rowH = 0; }
+    it.x = x;
+    it.y = y;
+    applyItem(it);
+    x += w + gap; rowH = Math.max(rowH, h); usedW = Math.max(usedW, x - x0);
+  });
+  state.stack = { w: usedW + 30, h: y + rowH + 50 };
+}
+
+/* ---------- Speichern / Laden ---------- */
+let saveTimer = null;
+/* ---------- Zurück (Rückgängig) ----------
+   Nach jeder Änderung wird ein Schnappschuss gespeichert; „Zurück“ stellt den vorherigen wieder her. */
+const hist = [];
+const snapOf = () => { const { help, done, badLab, who, ...rest } = state; return JSON.stringify(rest); };
+// Vergleichsschlüssel: nur sichtbare Änderungen zählen (nicht Stapelreihenfolge oder intern gemerkte Anordnungen)
+const keyOfState = () => JSON.stringify({
+  it: state.items.map(i => [i.id, i.type, i.sid || "", i.text || "", i.x, i.y, i.color ?? null, !!i.inTray, i.g || null, (i.mk || []).slice().sort((a, b) => a - b)]),
+  lab: state.lab || {}, gc: state.gc || {} });
+function pushHist() {
+  if (!state || !state.items) return;
+  const k = keyOfState(), last = hist[hist.length - 1];
+  if (!last || last.k !== k) { hist.push({ k, s: snapOf() }); if (hist.length > 150) hist.shift(); }
+  else last.s = snapOf();          // gleicher sichtbarer Stand: Schnappschuss nur aktualisieren
+  updUndo();
+}
+function updUndo() { const b = $("btnUndo"); if (b) b.classList.toggle("locked", hist.length < 2); }
+function undo() {
+  if (hist.length < 2) { toast("Es gibt keinen Schritt, der rückgängig gemacht werden kann."); return; }
+  hist.pop();
+  const keep = { who: state.who, help: state.help, done: state.done };
+  state = Object.assign(pickState(sanitize(JSON.parse(hist[hist.length - 1].s))), keep);
+  closeMenu();
+  setMode(mode);
+  buildAll();
+  save();
+  toast("↶ Letzter Schritt rückgängig gemacht.");
+}
+
+let checkTimer = null;
+function save(skipCheck = false) {
+  pushHist();
+  if (!skipCheck) { clearTimeout(checkTimer); checkTimer = setTimeout(() => runCheck(false), 350); }
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(exportData())); } catch (e) { /* Speicher nicht verfügbar */ }
+  }, 250);
+}
+function exportData() {
+  const { badLab, ...rest } = state;
+  return { app: "strukturlegen-stoffklassen", version: 1, savedAt: new Date().toISOString(),
+           halb: $("chkStruct").checked, ...rest };
+}
+function pickState(d) {
+  return { items: d.items, links: d.links, z: d.z, termColor: d.termColor, stack: d.stack, gc: d.gc, gl: d.gl, gw: d.gw,
+           lab: d.lab || {}, labTry: d.labTry || {}, who: d.who || "", help: d.help || null, done: d.done ?? -1 };
+}
+function sanitize(d) {
+  if (!d || !Array.isArray(d.items)) throw new Error("Ungültige Datei");
+  const num = (v, def) => (typeof v === "number" && isFinite(v)) ? v : def;
+  const items = d.items.filter(it => it && (it.type === "term" || (it.type === "card" && SUB_BY_ID[it.sid])))
+    .map(it => ({
+      id: String(it.id || uid()), type: it.type, sid: it.type === "card" ? it.sid : undefined,
+      text: it.type === "term" ? String(it.text || "Begriff").slice(0, 60) : undefined,
+      x: Math.max(0, num(it.x, 40)), y: Math.max(0, num(it.y, 40)),
+      color: Number.isInteger(it.color) && it.color >= 0 && it.color < COLORS.length ? it.color : null,
+      z: num(it.z, 10),
+      inTray: it.type === "card" && it.inTray === true,
+      g: typeof it.g === "string" && it.g ? it.g.slice(0, 20) : null,
+      mk: Array.isArray(it.mk) ? it.mk.filter(Number.isInteger).slice(0, 40) : []
+    }));
+  // fehlende Stoffkärtchen ergänzen
+  SUBSTANCES.forEach((s, i) => {
+    if (!items.some(it => it.type === "card" && it.sid === s.id))
+      items.push({ id: uid(), type: "card", sid: s.id, x: 0, y: 0, color: null, z: 10, inTray: true });
+  });
+  const ids = new Set(items.map(i => i.id));
+  const onBoard = new Set(items.filter(i => !i.inTray).map(i => i.id));
+  const links = [].filter(l => l && onBoard.has(l.a) && onBoard.has(l.b) && l.a !== l.b)
+    .map(l => ({ id: String(l.id || uid()), a: l.a, b: l.b, label: String(l.label || "").slice(0, 80),
+                 type: l.type === "line" ? "line" : "arrow" }));
+  const z = Math.max(10, ...items.map(i => i.z)) + 1;
+  const stack = d.stack && isFinite(d.stack.w) && isFinite(d.stack.h) ? { w: +d.stack.w, h: +d.stack.h } : null;
+  const gc = {};
+  if (d.gc && typeof d.gc === "object") Object.entries(d.gc).forEach(([k, v]) => { if (Number.isInteger(v) && v >= 0 && v < GCOL.length) gc[String(k).slice(0, 20)] = v; });
+  const gl = {}, gw = {};
+  if (d.gl && typeof d.gl === "object") Object.entries(d.gl).forEach(([k, v]) => {
+    if (Array.isArray(v)) gl[String(k).slice(0, 20)] = v.filter(e => e && typeof e.id === "string" && isFinite(e.dx) && isFinite(e.dy))
+      .map(e => ({ id: e.id, dx: +e.dx, dy: +e.dy }));
+  });
+  if (d.gw && typeof d.gw === "object") Object.entries(d.gw).forEach(([k, v]) => { if (isFinite(v) && v > 0) gw[String(k).slice(0, 20)] = +v; });
+  const lab = {};
+  if (d.lab && typeof d.lab === "object") Object.entries(d.lab).forEach(([k, v]) => {
+    if (v && typeof v === "object") lab[String(k).slice(0, 30)] = { name: String(v.name || "").slice(0, 80), fg: String(v.fg || "").slice(0, 120) };
+  });
+  const help = d.help && Number.isInteger(d.help.phase) && Number.isInteger(d.help.level) ? { phase: d.help.phase, level: d.help.level } : null;
+  return { items, links, z, termColor: num(d.termColor, 0), halb: !!d.halb, stack, gc, gl, gw, lab,
+           labTry: (d.labTry && typeof d.labTry === "object") ? d.labTry : {}, who: String(d.who || "").slice(0, 60), help, done: Number.isInteger(d.done) ? d.done : -1 };
+}
+
+/* =========================================================
+   4. Darstellung
+   ========================================================= */
+/* alle Stoffkärtchen auf die gleiche Höhe bringen */
+function equalizeCards() {
+  const root = document.documentElement.style;
+  // 1. Kartenhöhe bestimmen (wie bisher: Formelbereich der höchsten Formel)
+  document.body.classList.add("measure");
+  root.removeProperty("--card-h");
+  let h = 0;
+  els.forEach(el => { if (el.classList.contains("card")) h = Math.max(h, el.offsetHeight); });
+  if (h) root.setProperty("--card-h", h + "px");
+  document.body.classList.remove("measure");
+  // 2. Formel oben, Name direkt darunter – den freien Platz nutzt das Bild
+  els.forEach(el => {
+    if (!el.classList.contains("card")) return;
+    const lf = el.querySelector(".lf"), ic = lf.querySelector(".ic"), cap = lf.lastElementChild;
+    const free = lf.clientHeight - cap.offsetHeight - 4;
+    ic.style.fontSize = Math.max(20, Math.min(86, Math.floor(free / 1.18))) + "px";
+  });
+}
+
+function buildAll() {
+  els.forEach(el => el.remove());
+  els.clear();
+  state.items.forEach(createEl);
+  updateTray();
+  equalizeCards();
+  updateStack();
+  growBoard();
+  syncTray(false);
+  drawLinks();
+}
+
+function createEl(it) {
+  const el = document.createElement("div");
+  el.className = "item " + it.type;
+  el.dataset.id = it.id;
+  if (it.type === "card") {
+    const s = SUB_BY_ID[it.sid];
+    el.innerHTML =
+      `<div class="st">${s.svg}</div>` +
+      `<div class="nm">${s.name}</div>` +
+      `<div class="tv">${s.trivial ? "(" + s.trivial + ")" : "&nbsp;"}</div>` +
+      `<div class="fm">${fmt(s.formula)}</div>` +
+      `<div class="lf"><span class="ic">${iconHTML(s.life.split(" ")[0])}</span><span>${s.life.split(" ").slice(1).join(" ")}</span></div>` +
+      `<span class="tag">${s.cls}</span>`;
+  } else {
+    el.innerHTML = `<span class="lbl"></span><button class="del" title="Begriff löschen" aria-label="Begriff löschen">×</button>`;
+    el.querySelector(".lbl").textContent = it.text;
+    el.querySelector(".del").addEventListener("click", e => { e.stopPropagation(); deleteItem(it); });
+  }
+  el.addEventListener("pointerdown", onDown);
+  el.addEventListener("pointermove", onMove);
+  el.addEventListener("pointerup", onUp);
+  el.addEventListener("pointercancel", onUp);
+  el.addEventListener("contextmenu", e => { e.preventDefault(); openMenu(it, e.clientX, e.clientY); });
+  (it.inTray ? trayList : board).appendChild(el);
+  els.set(it.id, el);
+  applyItem(it);
+  applyMarks(it);
+}
+
+/* gelbe Markierungen in der Strukturformel einer Karte darstellen */
+function applyMarks(it) {
+  const el = els.get(it.id);
+  if (!el || it.type !== "card") return;
+  const M = new Set(it.mk || []);
+  el.querySelectorAll(".ha, .hp").forEach(c => c.classList.toggle("on", M.has(+c.dataset.a)));
+  el.querySelectorAll(".hb").forEach(l => l.classList.toggle("on", M.has(+l.dataset.i) && M.has(+l.dataset.j)));
+}
+function atomAt(it, x, y) {
+  const el = els.get(it.id);
+  let best = null, bd = Infinity, size = 0;
+  el.querySelectorAll(".st .ha").forEach(c => {
+    const r = c.getBoundingClientRect();
+    const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
+    if (d < bd) { bd = d; best = c; size = r.width; }
+  });
+  return best && bd <= Math.max(16, size * 1.05) ? +best.dataset.a : -1;
+}
+function toggleMark(it, e, quiet = false) {
+  const best = atomAt(it, e.clientX, e.clientY);
+  if (best < 0) { if (!quiet) toast("Tippe direkt auf ein Atomsymbol (C, H, O …) in der Strukturformel."); return false; }
+  it.mk = it.mk || [];
+  const i = it.mk.indexOf(best);
+  if (i >= 0) it.mk.splice(i, 1); else it.mk.push(best);
+  applyMarks(it); drawLabels(); save();
+  return true;
+}
+
+function applyItem(it) {
+  const el = els.get(it.id);
+  if (!el) return;
+  el.style.left = it.x + "px";
+  el.style.top = it.y + "px";
+  el.style.zIndex = it.z;
+  const c = it.color != null ? COLORS[it.color] : null;
+  if (it.type === "card") {
+    el.style.background = c ? c.bg : "";
+    el.style.borderColor = c ? c.bd : "";
+    el.style.borderWidth = c ? "2.5px" : "";
+  } else {
+    const t = c || { bg: "#f1f5f9", bd: "#64748b" };
+    el.style.background = t.bg;
+    el.style.borderColor = t.bd;
+  }
+}
+
+/* Seitenleiste ein-/ausblenden. Damit die Kärtchen auf dem Bildschirm nicht springen,
+   wird die Verschiebung der Fläche über die Scrollposition (bzw. die Kärtchenpositionen) ausgeglichen. */
+function syncTray(compensate = true) {
+  const empty = !state.items.some(i => i.inTray);
+  const hidden = document.body.classList.contains("trayHidden");
+  if (empty === hidden) return;
+  const w = tray.offsetWidth || 362;
+  if (empty) {
+    document.body.classList.add("trayHidden");
+    if (!compensate) return;
+    // Fläche rückt um w nach links → ausgleichen
+    if (wrap.scrollLeft >= w) wrap.scrollLeft -= w;
+    else {
+      const shift = (w - wrap.scrollLeft) / zoom;
+      wrap.scrollLeft = 0;
+      state.items.forEach(i => { if (!i.inTray) { i.x = Math.round(i.x + shift); applyItem(i); } });
+      growBoard();
+    }
+    // letzte Karte liegt auf der Fläche → Ansicht so skalieren, dass alles möglichst groß zu sehen ist
+    fitAll();
+  } else {
+    document.body.classList.remove("trayHidden", "trayPeek");
+    if (compensate) { growBoard(); wrap.scrollLeft += tray.offsetWidth || w; }
+  }
+  drawLinks();
+}
+
+function updateTray() {
+  // Reihenfolge in der Spalte = Reihenfolge in state.items
+  state.items.forEach(it => { if (it.inTray) trayList.appendChild(els.get(it.id)); });
+  const n = state.items.filter(i => i.inTray).length;
+  $("trayCount").textContent = n ? `(${n})` : "";
+}
+
+function updateStack() {
+  stack.style.display = state.stack ? "" : "none";
+  if (!state.stack) return;
+  stack.style.width = state.stack.w + "px";
+  stack.style.height = state.stack.h + "px";
+}
+
+function growBoard() {
+  let mx = 0, my = 0;
+  state.items.forEach(it => {
+    if (it.inTray) return;
+    const el = els.get(it.id);
+    mx = Math.max(mx, it.x + (el ? el.offsetWidth : 200));
+    my = Math.max(my, it.y + (el ? el.offsetHeight : 120));
+  });
+  boardW = Math.max(2400, Math.ceil(mx + 700));
+  boardH = Math.max(1600, Math.ceil(my + 600));
+  board.style.width = boardW + "px";
+  board.style.height = boardH + "px";
+  svg.setAttribute("width", boardW);
+  svg.setAttribute("height", boardH);
+  applyZoom();
+}
+
+/* Zoom so wählen, dass alle Kärtchen auf der Fläche gleichzeitig sichtbar und dabei möglichst groß sind */
+function fitAll() {
+  const placed = state.items.filter(i => !i.inTray && els.get(i.id));
+  if (!placed.length) return;
+  const b = bbox(placed), M = 16;
+  document.querySelectorAll(".clab").forEach(lb => {
+    b.x0 = Math.min(b.x0, lb.offsetLeft); b.y0 = Math.min(b.y0, lb.offsetTop - lb.offsetHeight);
+    b.x1 = Math.max(b.x1, lb.offsetLeft + lb.offsetWidth);
+  });
+  const w = b.x1 - b.x0, h = b.y1 - b.y0;
+  const z = Math.min((wrap.clientWidth - 2 * M) / w, (wrap.clientHeight - 2 * M) / h, 2.5);
+  zoom = Math.max(0.2, Math.floor(z * 100) / 100);
+  applyZoom();
+  // Kärtchengruppe mittig in den sichtbaren Bereich legen
+  wrap.scrollLeft = Math.max(0, b.x0 * zoom - (wrap.clientWidth - w * zoom) / 2);
+  wrap.scrollTop = Math.max(0, b.y0 * zoom - (wrap.clientHeight - h * zoom) / 2);
+}
+
+function applyZoom() {
+  board.style.transform = `scale(${zoom})`;
+  sizer.style.width = boardW * zoom + "px";
+  sizer.style.height = boardH * zoom + "px";
+  $("zoomReset").textContent = Math.round(zoom * 100) + " %";
+}
+
+function anchor(it, tx, ty) {
+  const el = els.get(it.id);
+  const w = el.offsetWidth, h = el.offsetHeight, cx = it.x + w / 2, cy = it.y + h / 2;
+  const dx = tx - cx, dy = ty - cy;
+  if (!dx && !dy) return { x: cx, y: cy };
+  const s = Math.min(dx ? (w / 2 + 7) / Math.abs(dx) : Infinity, dy ? (h / 2 + 7) / Math.abs(dy) : Infinity, 1);
+  return { x: cx + dx * s, y: cy + dy * s };
+}
+function center(it) {
+  const el = els.get(it.id);
+  return { x: it.x + el.offsetWidth / 2, y: it.y + el.offsetHeight / 2 };
+}
+
+function esc(s) { return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+/* Gruppen als farbiger, gestrichelter Rahmen hinter den Kärtchen */
+function drawLinks() {
+  const groups = {};
+  state.items.forEach(it => { if (it.g && !it.inTray && els.get(it.id)) (groups[it.g] = groups[it.g] || []).push(it); });
+  let h = "", eh = "";
+  Object.entries(groups).forEach(([g, mem]) => {
+    if (mem.length < 2) return;
+    const b = bbox(mem), c = gColor(g), P = 12;
+    const x = b.x0 - P, y = b.y0 - P, w = b.x1 - b.x0 + 2 * P, hh = b.y1 - b.y0 + 2 * P, r = 16;
+    h += `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="18" fill="${c.fill}" stroke="${c.stroke}" data-g="${g}"><title>Klicken: Farbe der Gruppe ändern</title></rect>`;
+    // Griffe an den vier Kanten: ziehen = Rahmen verkleinern/vergrößern, Kärtchen ordnen sich neu an
+    const edge = (side, left, top, len, cls) => {
+      const act = resize && resize.g === g && resize.side === side ? " active" : "";
+      const dim = cls === "ew" ? `left:${left - 10}px;top:${top}px;height:${len}px` : `left:${left}px;top:${top - 10}px;width:${len}px`;
+      return `<div class="edge ${cls}${act}" data-g="${g}" data-side="${side}" style="${dim}" title="Ziehen: Rahmen verändern"></div>`;
+    };
+    eh += edge("left", x, y + r, hh - 2 * r, "ew") + edge("right", x + w, y + r, hh - 2 * r, "ew") +
+          edge("top", x + r, y, w - 2 * r, "ns") + edge("bottom", x + r, y + hh, w - 2 * r, "ns");
+  });
+  if (resize && resize.ghost) {
+    const q = resize.ghost;
+    h += `<rect class="ghost" x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" rx="18"/>`;
+  }
+  svg.innerHTML = h;
+  $("edges").innerHTML = eh;
+  drawLabels();
+}
+
+/* ---------- Anordnung innerhalb einer Gruppe ----------
+   state.gl[g] = ursprüngliche Anordnung (relative Positionen), state.gw[g] = aktuelle Breitenbegrenzung */
+const GAP = 18;
+const sizeOf = id => { const el = els.get(id); return { w: el.offsetWidth, h: el.offsetHeight }; };
+function recordBase(g) {
+  const mem = state.items.filter(i => i.g === g && !i.inTray);
+  const b = bbox(mem);
+  state.gl = state.gl || {};
+  state.gl[g] = mem.map(i => ({ id: i.id, dx: i.x - b.x0, dy: i.y - b.y0 }));
+}
+function baseOf(g) {
+  const mem = state.items.filter(i => i.g === g && !i.inTray);
+  let base = state.gl && state.gl[g];
+  if (!base || base.length !== mem.length || mem.some(m => !base.some(e => e.id === m.id))) { recordBase(g); base = state.gl[g]; }
+  return base;
+}
+function extent(list) {           // Breite/Höhe einer relativen Anordnung
+  let w = 0, h = 0;
+  list.forEach(e => { const s = sizeOf(e.id); w = Math.max(w, e.dx + s.w); h = Math.max(h, e.dy + s.h); });
+  return { w, h };
+}
+function ordered(g) { return baseOf(g).slice().sort((a, b) => (a.dy - b.dy) || (a.dx - b.dx)); }
+/* Kärtchen zeilenweise anordnen, höchstens maxW breit (bzw. höchstens cols pro Zeile) */
+function flowLayout(g, maxW, cols = Infinity) {
+  const base = baseOf(g), be = extent(base);
+  if (maxW >= be.w - 1 && cols >= base.length) return { pos: base, w: be.w, h: be.h, isBase: true };
+  let x = 0, y = 0, rowH = 0, n = 0, w = 0;
+  const pos = [];
+  ordered(g).forEach(e => {
+    const s = sizeOf(e.id);
+    if (n > 0 && (x + s.w > maxW || n >= cols)) { x = 0; y += rowH + GAP; rowH = 0; n = 0; }
+    pos.push({ id: e.id, dx: x, dy: y });
+    x += s.w + GAP; rowH = Math.max(rowH, s.h); n++; w = Math.max(w, x - GAP);
+  });
+  return { pos, w, h: y + rowH, isBase: false };
+}
+/* höchstens maxH hoch: so wenige Spalten wie nötig, damit die Höhe passt */
+function layoutForHeight(g, maxH) {
+  const n = baseOf(g).length;
+  let best = null;
+  for (let c = 1; c <= n; c++) {
+    const L = flowLayout(g, Infinity, c);
+    if (L.h <= maxH) { best = L; break; }
+    best = L;
+  }
+  return best;
+}
+function placeLayout(g, L, ox, oy) {
+  L.pos.forEach(e => {
+    const it = state.items.find(i => i.id === e.id);
+    if (it) { it.x = Math.max(0, Math.round(ox + e.dx)); it.y = Math.max(0, Math.round(oy + e.dy)); applyItem(it); }
+  });
+}
+
+/* Rahmenkante ziehen */
+let resize = null;
+$("edges").addEventListener("pointerdown", e => {
+  const ed = e.target.closest(".edge");
+  if (!ed || mode !== "move") return;
+  e.preventDefault(); e.stopPropagation();
+  closeMenu();
+  const g = ed.dataset.g, mem = state.items.filter(i => i.g === g && !i.inTray);
+  resize = { g, side: ed.dataset.side, b: bbox(mem), start: boardPt(e), sx: e.clientX, sy: e.clientY, moved: false, pid: e.pointerId };
+  mem.forEach(bringFront);
+  addEventListener("pointermove", onResizeMove);
+  addEventListener("pointerup", onResizeEnd);
+  addEventListener("pointercancel", onResizeEnd);
+});
+function onResizeMove(e) {
+  const r = resize;
+  if (!r || e.pointerId !== r.pid) return;
+  if (!r.moved && Math.hypot(e.clientX - r.sx, e.clientY - r.sy) < 4) return;
+  r.moved = true; document.body.classList.add("resizing");
+  const p = boardPt(e), b = r.b, P = 12;
+  const W0 = b.x1 - b.x0, H0 = b.y1 - b.y0;
+  let L, ox = b.x0, oy = b.y0, gw;
+  if (r.side === "left" || r.side === "right") {
+    const d = p.x - r.start.x;
+    const W = Math.max(60, r.side === "right" ? W0 + d : W0 - d);
+    L = flowLayout(r.g, W);
+    if (r.side === "left") ox = b.x1 - L.w;
+    r.ghost = r.side === "right" ? { x: b.x0 - P, y: b.y0 - P, w: W + 2 * P, h: Math.max(L.h, H0) + 2 * P }
+                                 : { x: b.x1 - W - P, y: b.y0 - P, w: W + 2 * P, h: Math.max(L.h, H0) + 2 * P };
+    gw = L.isBase ? null : W;
+  } else {
+    const d = p.y - r.start.y;
+    const H = Math.max(40, r.side === "bottom" ? H0 + d : H0 - d);
+    L = layoutForHeight(r.g, H);
+    if (r.side === "top") oy = b.y1 - L.h;
+    r.ghost = r.side === "bottom" ? { x: b.x0 - P, y: b.y0 - P, w: Math.max(L.w, W0) + 2 * P, h: H + 2 * P }
+                                  : { x: b.x0 - P, y: b.y1 - H - P, w: Math.max(L.w, W0) + 2 * P, h: H + 2 * P };
+    gw = L.isBase ? null : L.w + 1;
+  }
+  placeLayout(r.g, L, ox, oy);
+  state.gw = state.gw || {};
+  if (gw == null) delete state.gw[r.g]; else state.gw[r.g] = gw;
+  drawLinks();
+}
+function onResizeEnd(e) {
+  const r = resize;
+  if (!r || e.pointerId !== r.pid) return;
+  removeEventListener("pointermove", onResizeMove);
+  removeEventListener("pointerup", onResizeEnd);
+  removeEventListener("pointercancel", onResizeEnd);
+  resize = null;
+  document.body.classList.remove("resizing");
+  if (!r.moved) { if (e.type === "pointerup") openGroupMenu(r.g, e.clientX, e.clientY); return; }
+  growBoard(); drawLinks(); save();
+}
+
+/* Cluster = Gruppen bzw. einzeln liegende Karten (nur Stoffkärtchen auf der Fläche) */
+function clusters() {
+  const m = new Map();
+  state.items.forEach(c => {
+    if (c.type !== "card" || c.inTray) return;
+    const k = c.g || "c:" + c.id;
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(c);
+  });
+  return m;
+}
+const keyOf = c => SUB_BY_ID[c.sid].key;
+function groupingOk() {
+  if (state.items.some(i => i.type === "card" && i.inTray)) return false;
+  const home = {};
+  for (const [k, list] of clusters()) {
+    const keys = new Set(list.map(keyOf));
+    if (keys.size !== 1) return false;
+    const key = [...keys][0];
+    if (home[key] && home[key] !== k) return false;
+    home[key] = k;
+  }
+  return true;
+}
+function clusterMembers(k) {
+  return k.startsWith("c:") ? state.items.filter(i => "c:" + i.id === k) : state.items.filter(i => i.g === k && !i.inTray);
+}
+
+/* gestufte Hilfen zur Beschriftung: Stufe = Anzahl der falschen Versuche (1–4) */
+const ENDING = { Alkan: "-an", Alken: "-en", Alkin: "-in", Alkohol: "-ol", Aldehyd: "-al", Keton: "-on", Carbonsäure: "-säure", Ester: "-ester" };
+const WORDBANK_FG = "Hydroxygruppe · Aldehydgruppe · Ketogruppe · Carboxygruppe · Estergruppe · C=C-Doppelbindung · C≡C-Dreifachbindung · keine funktionelle Gruppe";
+function nameHint(key, n) {
+  const lv = Math.min(4, Math.max(1, n));
+  if (lv === 1) return "Der Name der Stoffklasse stimmt noch nicht. Vergleiche die Namen der Stoffe in dieser Gruppe – was haben sie gemeinsam?";
+  if (lv === 2) return key === "Halogenalkan"
+    ? "Der Stoff enthält Chlor, ein <b>Halogen</b>, und ist sonst wie ein Alkan aufgebaut."
+    : `Alle Stoffnamen dieser Gruppe enden auf <b>„${ENDING[key]}“</b>. Die Stoffklasse ist danach benannt.`;
+  if (lv === 3) return `Der gesuchte Name beginnt mit <b>„${PLURAL[key].slice(0, 4)}…“</b>.`;
+  return `Lösung: <b>${PLURAL[key]}</b>`;
+}
+function fgHint(key, n) {
+  const lv = Math.min(4, Math.max(1, n));
+  if (lv === 1) return "Die funktionelle Gruppe stimmt noch nicht. Welches Strukturmerkmal haben alle Stoffe dieser Gruppe gemeinsam?";
+  if (lv === 2) return `Alle Stoffe dieser Gruppe haben ${FEATURE[key]}. Wie heißt dieses Merkmal?`;
+  if (lv === 3) return `Wähle aus: ${WORDBANK_FG}`;
+  return `Lösung: <b>${FGNAME[key]}</b>`;
+}
+function labelHints(k, key, L) {
+  if (!L || !(L.name || L.fg)) return [];
+  const r = labelOk(L, key), t = (state.labTry || {})[k] || { name: 0, fg: 0 }, out = [];
+  if (!L.name) out.push("Trage noch den Namen der Stoffklasse ein.");
+  else if (!r.name) out.push(nameHint(key, t.name));
+  if (!L.fg) out.push("Gib noch den Namen der funktionellen Gruppe an.");
+  else if (!r.fg) out.push(fgHint(key, t.fg));
+  return out;
+}
+
+/* „✎ Name der Stoffklasse“ über jeder Gruppe – erst sichtbar, wenn die Gruppierung stimmt */
+function drawLabels() {
+  let lh = "";
+  if (groupingOk()) {
+    for (const [k] of clusters()) {
+      const mem = clusterMembers(k);
+      if (!mem.length || mem.some(i => !els.get(i.id))) continue;
+      const single = k.startsWith("c:"), b = bbox(mem), P = single ? 0 : 12;
+      const L = (state.lab || {})[k] || {};
+      const col = single ? "#64748b" : gColor(k).stroke;
+      const w = Math.max(230, b.x1 - b.x0 + 2 * P);
+      const key = keyOf(mem.find(i => i.type === "card"));
+      const hints = labelHints(k, key, L);
+      const started = !!(L.name || L.fg);
+      const status = !started ? "" : hints.length ? " bad" : " ok";
+      lh += `<div class="clab${L.name ? "" : " empty"}${status}" data-k="${k}" style="left:${b.x0 - P}px;top:${b.y0 - P - 8}px;width:${w}px;border-color:${col}" title="Klicken: Stoffklasse beschriften">` +
+        (L.name ? `<div class="cn">${status === " ok" ? "✅ " : ""}${esc(L.name)} <span class="ed">✎</span></div>` : `<div class="cn">✎ Name der Stoffklasse</div>`) +
+        (L.fg ? `<div class="cf"><b>Funktionelle Gruppe:</b> <span class="fgv${key !== "Alkan" && labelOk(L, key).fg && mem.filter(i => i.type === "card").every(markOk) ? " on" : ""}">${esc(L.fg)}</span></div>` : "") +
+        (hints.length ? `<div class="lh">${hints.map(h => "💡 " + h).join("<br>")}</div>` : "") + `</div>`;
+    }
+  }
+  $("labels").innerHTML = lh;
+}
+
+function bbox(list) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  list.forEach(it => {
+    const el = els.get(it.id);
+    x0 = Math.min(x0, it.x); y0 = Math.min(y0, it.y);
+    x1 = Math.max(x1, it.x + el.offsetWidth); y1 = Math.max(y1, it.y + el.offsetHeight);
+  });
+  return { x0, y0, x1, y1 };
+}
+
+/* Eigener Dialog: ask({ text, input, ok, cancel }) → Promise (Text / true bzw. null / false) */
+function ask({ text, input = null, ok = "OK", cancel = "Abbrechen" }) {
+  return new Promise(resolve => {
+    const dlg = $("dlg"), inp = $("dlgInput");
+    $("dlgText").textContent = text;
+    $("dlgOk").textContent = ok;
+    $("dlgCancel").textContent = cancel;
+    inp.style.display = input === null ? "none" : "";
+    inp.value = input || "";
+    dlg.hidden = false;
+    const close = val => {
+      dlg.hidden = true;
+      $("dlgOk").onclick = $("dlgCancel").onclick = inp.onkeydown = dlg.onpointerdown = null;
+      resolve(val);
+    };
+    $("dlgOk").onclick = () => close(input === null ? true : inp.value);
+    $("dlgCancel").onclick = () => close(input === null ? false : null);
+    inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("dlgOk").click(); } if (e.key === "Escape") $("dlgCancel").click(); };
+    dlg.onpointerdown = e => { if (e.target === dlg) $("dlgCancel").click(); };
+    setTimeout(() => (input === null ? $("dlgOk") : inp).focus({ preventScroll: true }), 30);
+  });
+}
+let toastTimer = null;
+function toast(t) {
+  showHint(t);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => showHint(MODE_HINT[mode]), 2600);
+}
+
+
+/* =========================================================
+   5. Ziehen, Antippen, langes Drücken
+   ========================================================= */
+function boardPt(e) {
+  const r = board.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / zoom, y: (e.clientY - r.top) / zoom };
+}
+function bringFront(it) {
+  state.z += 1; it.z = state.z; applyItem(it);
+}
+
+function onDown(e) {
+  const el = e.currentTarget;
+  const it = state.items.find(i => i.id === el.dataset.id);
+  if (!it) return;
+  if (e.button === 2) return;
+  if (e.target.closest(".del")) return;
+  const lbl = el.querySelector(".lbl");
+  if (lbl && lbl.isContentEditable) return;
+  if (!(it.inTray && e.pointerType === "touch")) e.preventDefault();
+  closeMenu();
+  const p = boardPt(e);
+  drag = { it, el, pid: e.pointerId, ox: p.x - it.x, oy: p.y - it.y, sx: e.clientX, sy: e.clientY, moved: false, long: false,
+           fromTray: !!it.inTray };
+  try { el.setPointerCapture(e.pointerId); } catch (_) {}
+  if (!it.inTray) groupOf(it).forEach(m => { if (m !== it) bringFront(m); });
+  bringFront(it);
+  if (mode !== "mark") drag.timer = setTimeout(() => {
+    if (drag && !drag.moved) { drag.long = true; openMenu(it, drag.sx, drag.sy); }
+  }, 550);
+}
+
+function onMove(e) {
+  if (!drag || e.pointerId !== drag.pid || drag.long) return;
+  if (mode === "mark") return;                                   // beim Markieren nichts verschieben
+  const tol = e.pointerType === "touch" ? 12 : 6;               // Finger wackeln mehr als die Maus
+  if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < tol) return;
+  if (!drag.moved) {
+    drag.moved = true; clearTimeout(drag.timer); drag.el.classList.add("dragging");
+    if (drag.fromTray) takeFromTray(drag, e);
+    else if (drag.it.type === "card" && !drag.it.g && document.body.classList.contains("trayHidden"))
+      document.body.classList.add("trayPeek");          // Ablage zum Zurücklegen einblenden
+  }
+  const p = boardPt(e);
+  tray.classList.toggle("drop", drag.it.type === "card" && overTray(e));
+  const mem = groupOf(drag.it);
+  let dx = Math.round(p.x - drag.ox) - drag.it.x, dy = Math.round(p.y - drag.oy) - drag.it.y;
+  mem.forEach(m => { dx = Math.max(dx, -m.x); dy = Math.max(dy, -m.y); });   // nichts über den Rand schieben
+  mem.forEach(m => { m.x += dx; m.y += dy; applyItem(m); });
+  drawLinks();
+}
+
+function onUp(e) {
+  if (!drag || e.pointerId !== drag.pid) return;
+  clearTimeout(drag.timer);
+  const d = drag; drag = null;
+  d.el.classList.remove("dragging");
+  tray.classList.remove("drop");
+  if (d.moved) {
+    const back = d.it.type === "card" && overTray(e);
+    document.body.classList.remove("trayPeek");
+    if (back) {
+      if (d.it.g) toast("Gruppierte Kärtchen können nicht zurückgelegt werden. Zuerst „✂️ Gruppierung aufheben“.");
+      else returnToTray(d.it);
+    }
+    growBoard(); syncTray(); drawLinks(); save(); return;
+  }
+  save();
+  if (d.long || e.type === "pointercancel") return;
+  if (mode === "mark") {
+    // Markieren geht auf der Fläche und in der linken Spalte
+    if (d.it.type === "card") toggleMark(d.it, { clientX: d.sx, clientY: d.sy });
+    return;
+  }
+  // Im Schritt „Markieren“ genügt auch im Verschieben-Modus ein Tipp auf ein Atom
+  if (mode === "move" && d.it.type === "card" && !d.it.inTray && (state.done ?? -1) >= 4) {
+    if (toggleMark(d.it, { clientX: d.sx, clientY: d.sy }, true)) return;
+  }
+  if (mode !== "move") {
+    if (d.it.inTray) { toast("Ziehe das Kärtchen zuerst aus der Spalte auf die Fläche."); return; }
+    if (mode === "group") pickForGroup(d.it); else ungroupAt(d.it);
+    return;
+  }
+  if (d.it.type === "term") {
+    const now = Date.now();
+    if (lastTap.id === d.it.id && now - lastTap.t < 400) { lastTap = { id: null, t: 0 }; editTerm(d.it); }
+    else lastTap = { id: d.it.id, t: now };
+  }
+}
+
+function overTray(e) {
+  const r = tray.getBoundingClientRect();
+  return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+}
+
+/* Kärtchen aus der Spalte auf die Fläche holen (beim ersten Ziehen) */
+function takeFromTray(d, e) {
+  const it = d.it, el = d.el;
+  const r = el.getBoundingClientRect(), br = board.getBoundingClientRect();
+  const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+  it.inTray = false;
+  board.appendChild(el);
+  // Kärtchen bleibt unter dem Finger/Mauszeiger an derselben relativen Stelle
+  const p = boardPt(e);
+  d.ox = fx * el.offsetWidth; d.oy = fy * el.offsetHeight;
+  it.x = Math.round(p.x - d.ox); it.y = Math.round(p.y - d.oy);
+  applyItem(it);
+  try { el.setPointerCapture(d.pid); } catch (_) {}
+  updateTray();
+}
+
+/* Kärtchen zurück in die Spalte legen (Verbindungen dieses Kärtchens entfallen) */
+function returnToTray(it) {
+  it.inTray = true;
+  it.g = null;
+  cleanGroups();
+  if (linkFrom === it) linkFrom = null;
+  els.get(it.id).classList.remove("picked");
+  updateTray();
+}
+
+/* =========================================================
+   6. Oberbegriffe
+   ========================================================= */
+function addTerm() {
+  const it = {
+    id: uid(), type: "term", text: "Neuer Begriff",
+    x: Math.round((wrap.scrollLeft + wrap.clientWidth / 2) / zoom - 80),
+    y: Math.round((wrap.scrollTop + wrap.clientHeight / 2) / zoom - 25),
+    color: state.termColor % COLORS.length, z: ++state.z
+  };
+  state.termColor++;
+  state.items.push(it);
+  createEl(it);
+  growBoard(); save();
+  editTerm(it);
+}
+
+function editTerm(it) {
+  const el = els.get(it.id);
+  const l = el && el.querySelector(".lbl");
+  if (!l) return;
+  l.contentEditable = "true";
+  l.focus({ preventScroll: true });
+  const range = document.createRange(); range.selectNodeContents(l);
+  const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+  const done = () => {
+    l.removeEventListener("blur", done);
+    l.contentEditable = "false";
+    it.text = (l.textContent.trim() || "Begriff").slice(0, 60);
+    l.textContent = it.text;
+    drawLinks(); save();
+  };
+  l.addEventListener("blur", done);
+  l.onkeydown = ev => {
+    if (ev.key === "Enter") { ev.preventDefault(); l.blur(); }
+    if (ev.key === "Escape") { l.textContent = it.text; l.blur(); }
+  };
+}
+
+async function deleteItem(it) {
+  if (it.type !== "term") return;
+  if (!(await ask({ text: `Den Begriff „${it.text}“ löschen?`, ok: "Löschen" }))) return;
+  state.items = state.items.filter(i => i.id !== it.id);
+  cleanGroups();
+  const el = els.get(it.id); if (el) el.remove(); els.delete(it.id);
+  if (linkFrom === it) linkFrom = null;
+  drawLinks(); save();
+}
+
+/* =========================================================
+   7. Verbinden
+   ========================================================= */
+const MODE_HINT = {
+  move: "",
+  group: "Gruppieren: Tippe nacheinander zwei Kärtchen an – sie werden zu einer Gruppe zusammengefasst. (Beenden: „✋ Verschieben“)",
+  ungroup: "Gruppierung aufheben: Tippe ein Kärtchen einer Gruppe an. (Beenden: „✋ Verschieben“)",
+  mark: "🖍 Markieren: Tippe in den Strukturformeln auf die Atome der funktionellen Gruppe – sie werden gelb (mit ihren Elektronenpaaren). Nochmal tippen hebt die Markierung auf. Karten bleiben dabei liegen. (Beenden: „✋ Verschieben“)"
+};
+function setMode(m) {
+  mode = m;
+  $("btnMove").setAttribute("aria-pressed", m === "move" ? "true" : "false");
+  $("btnConnect").setAttribute("aria-pressed", m === "group" ? "true" : "false");
+  $("btnUngroup").setAttribute("aria-pressed", m === "ungroup" ? "true" : "false");
+  $("btnMark").setAttribute("aria-pressed", m === "mark" ? "true" : "false");
+  document.body.classList.toggle("mark", m === "mark");
+  document.body.classList.toggle("connect", m === "group");
+  document.body.classList.toggle("ungroup", m === "ungroup");
+  if (linkFrom) { const el = els.get(linkFrom.id); if (el) el.classList.remove("picked"); linkFrom = null; }
+  showHint(MODE_HINT[m]);
+}
+function showHint(t) { hint.textContent = t; hint.hidden = !t; }
+
+/* Zwei Kärtchen (bzw. ihre Gruppen) zu einer Gruppe zusammenfassen.
+   Das zweite Kärtchen (mit seiner Gruppe) rückt rechts neben die erste Gruppe. */
+function pickForGroup(it) {
+  if (!linkFrom) {
+    linkFrom = it; els.get(it.id).classList.add("picked");
+    showHint("Jetzt das zweite Kärtchen antippen …");
+    return;
+  }
+  const first = linkFrom;
+  els.get(first.id) && els.get(first.id).classList.remove("picked");
+  linkFrom = null;
+  showHint(MODE_HINT.group);
+  if (first.id === it.id) return;
+  if (first.g && first.g === it.g) { toast("Diese Kärtchen sind bereits in derselben Gruppe."); return; }
+  // bestehende Gruppe (und ihre Farbe) weiterverwenden; nur eine wirklich neue Gruppe bekommt eine neue Farbe
+  const target = first.g || it.g || uid();
+  if (!first.g && !it.g) { state.gc = state.gc || {}; state.gc[target] = freeGroupColor(); }
+  const A = bbox(groupOf(first));
+  const moving = groupOf(it);
+  // ursprüngliche Anordnungen beider Teile: der zweite Teil kommt rechts daneben
+  const baseA = first.g ? baseOf(first.g).map(e => ({ ...e })) : [{ id: first.id, dx: 0, dy: 0 }];
+  const baseB = it.g ? baseOf(it.g).map(e => ({ ...e })) : [{ id: it.id, dx: 0, dy: 0 }];
+  const oldB = it.g;
+  const shift = extent(baseA).w + GAP;
+  baseB.forEach(e => { e.dx += shift; });
+  first.g = target;
+  moving.forEach(m => { m.g = target; bringFront(m); });
+  state.gl = state.gl || {}; state.gw = state.gw || {};
+  if (oldB && oldB !== target) { delete state.gl[oldB]; delete state.gw[oldB]; }
+  state.gl[target] = baseA.concat(baseB);
+  // aktuelle Rahmenbreite der Gruppe beibehalten (falls sie schmaler gezogen wurde)
+  placeLayout(target, flowLayout(target, state.gw[target] || Infinity), A.x0, A.y0);
+  cleanGroups();
+  growBoard(); drawLinks(); save();
+  toast("Gruppiert ✓ – die Gruppe lässt sich jetzt gemeinsam verschieben.");
+}
+
+function dissolve(g) {
+  state.items.forEach(i => { if (i.g === g) i.g = null; });
+  if (state.gl) delete state.gl[g];
+  if (state.gw) delete state.gw[g];
+  drawLinks(); save();
+}
+function ungroupAt(it) {
+  if (!it.g) { toast("Dieses Kärtchen gehört zu keiner Gruppe."); return; }
+  dissolve(it.g);
+  toast("Gruppierung aufgehoben.");
+}
+
+/* =========================================================
+   8. Kontextmenü (Farbe, Umbenennen, Löschen)
+   ========================================================= */
+function openMenu(it, x, y) {
+  let h = `<div class="cap">Farbe markieren</div><div class="sw">`;
+  COLORS.forEach((c, i) => {
+    h += `<button data-c="${i}" title="${c.name}" style="background:${c.bg};border-color:${c.bd}${it.color === i ? ";box-shadow:0 0 0 2px #1e293b" : ""}"></button>`;
+  });
+  h += `</div><button class="act" data-a="nocolor">◻️ Keine Farbe</button>`;
+  if (it.type === "term") {
+    h += `<button class="act" data-a="rename">✏️ Umbenennen</button><button class="act" data-a="delete">🗑️ Begriff löschen</button>`;
+  }
+  if (it.g) h += groupSwatches(it.g) + `<button class="act" data-a="ungroup">✂️ Gruppierung aufheben</button>`;
+  menu.innerHTML = h;
+  menu.hidden = false;
+  const r = menu.getBoundingClientRect();
+  menu.style.left = Math.min(x, innerWidth - r.width - 8) + "px";
+  menu.style.top = Math.min(y, innerHeight - r.height - 8) + "px";
+  menu.onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.gc != null) { setGroupColor(it.g, +b.dataset.gc); closeMenu(); return; }
+    if (b.dataset.c != null) { it.color = +b.dataset.c; applyItem(it); }
+    else if (b.dataset.a === "nocolor") { it.color = null; applyItem(it); }
+    else if (b.dataset.a === "rename") { closeMenu(); editTerm(it); return; }
+    else if (b.dataset.a === "delete") { closeMenu(); deleteItem(it); return; }
+    else if (b.dataset.a === "ungroup") { dissolve(it.g); }
+    save(); closeMenu();
+  };
+}
+function groupSwatches(g) {
+  const cur = gColorIndex(g);
+  return `<div class="cap" style="margin-top:6px">Farbe der Gruppe</div><div class="sw">` +
+    GCOL.map((c, i) => `<button data-gc="${i}" title="Gruppenfarbe" style="background:${c.stroke};border-color:${c.stroke}${i === cur ? ";box-shadow:0 0 0 2px #fff, 0 0 0 4px #1e293b" : ""}"></button>`).join("") +
+    `</div>`;
+}
+/* Menü nur für eine Gruppe (Klick auf den Gruppenrahmen) */
+function openGroupMenu(g, x, y) {
+  menu.innerHTML = groupSwatches(g) + `<button class="act" data-a="ungroup">✂️ Gruppierung aufheben</button>`;
+  menu.hidden = false;
+  const r = menu.getBoundingClientRect();
+  menu.style.left = Math.min(x, innerWidth - r.width - 8) + "px";
+  menu.style.top = Math.min(y, innerHeight - r.height - 8) + "px";
+  menu.onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.gc != null) setGroupColor(g, +b.dataset.gc);
+    else if (b.dataset.a === "ungroup") dissolve(g);
+    closeMenu();
+  };
+}
+svg.addEventListener("click", e => {
+  const r = e.target.closest("rect[data-g]");
+  if (!r || lastPanMoved) return;
+  openGroupMenu(r.dataset.g, e.clientX, e.clientY);
+});
+function closeMenu() { menu.hidden = true; menu.onclick = null; }
+document.addEventListener("pointerdown", e => { if (!menu.hidden && !menu.contains(e.target) && !e.target.closest(".item") && !e.target.closest("rect[data-g]")) closeMenu(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeMenu(); if (mode !== "move") setMode("move"); }
+});
+
+/* =========================================================
+   9. Werkzeugleiste
+   ========================================================= */
+$("btnTerm").onclick = addTerm;
+$("btnUndo").onclick = undo;
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
+    const t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+    e.preventDefault(); undo();
+  }
+});
+
+/* Arbeitsauftrag aus-/einblenden (Einstellung wird gemerkt) */
+const UI_KEY = "strukturlegen-stoffklassen-ui";
+function setTaskHidden(h) {
+  document.body.classList.toggle("notask", h);
+  try { localStorage.setItem(UI_KEY, JSON.stringify({ notask: h })); } catch (_) {}
+  drawLinks();
+}
+$("btnHideTask").onclick = e => { e.preventDefault(); setTaskHidden(true); };
+$("btnShowTask").onclick = () => { setTaskHidden(false); $("task").open = true; };
+try { if (JSON.parse(localStorage.getItem(UI_KEY) || "{}").notask) document.body.classList.add("notask"); } catch (_) {}
+$("btnConnect").onclick = () => setMode(mode === "group" ? "move" : "group");
+$("btnUngroup").onclick = () => setMode(mode === "ungroup" ? "move" : "ungroup");
+$("btnMove").onclick = () => setMode("move");
+$("btnMark").onclick = () => setMode(mode === "mark" ? "move" : "mark");
+
+/* Ansicht verschieben: im Verschieben-Modus freie Fläche mit der Maus ziehen
+   (auf Touch-Geräten scrollt die Fläche ohnehin mit dem Finger) */
+let pan = null, lastPanMoved = false;
+wrap.addEventListener("pointerdown", e => {
+  if (mode !== "move" || e.pointerType === "touch" || e.button !== 0) return;
+  if (e.target.closest(".item")) return;
+  pan = { id: e.pointerId, x: e.clientX, y: e.clientY, sl: wrap.scrollLeft, st: wrap.scrollTop, moved: false };
+  lastPanMoved = false;
+  document.body.classList.add("panning");
+  e.preventDefault();
+});
+wrap.addEventListener("pointermove", e => {
+  if (!pan || e.pointerId !== pan.id) return;
+  if (!pan.moved && Math.hypot(e.clientX - pan.x, e.clientY - pan.y) > 4) {
+    pan.moved = true;
+    // erst beim echten Ziehen festhalten – ein einfacher Klick (z. B. auf einen Gruppenrahmen) bleibt ein Klick
+    try { wrap.setPointerCapture(e.pointerId); } catch (_) {}
+  }
+  if (!pan.moved) return;
+  wrap.scrollLeft = pan.sl - (e.clientX - pan.x);
+  wrap.scrollTop = pan.st - (e.clientY - pan.y);
+});
+const endPan = e => { if (pan && e.pointerId === pan.id) { lastPanMoved = pan.moved; pan = null; document.body.classList.remove("panning"); } };
+wrap.addEventListener("pointerup", endPan);
+wrap.addEventListener("pointercancel", endPan);
+
+$("chkStruct").onchange = e => {
+  document.body.classList.toggle("halb", e.target.checked);
+  equalizeCards();
+  growBoard(); drawLinks(); save();
+};
+
+function setZoom(z) {
+  const cx = (wrap.scrollLeft + wrap.clientWidth / 2) / zoom, cy = (wrap.scrollTop + wrap.clientHeight / 2) / zoom;
+  zoom = z; applyZoom();
+  wrap.scrollLeft = cx * zoom - wrap.clientWidth / 2;
+  wrap.scrollTop = cy * zoom - wrap.clientHeight / 2;
+}
+/* Zoom in 2-%-Schritten; gedrückt halten wiederholt den Schritt */
+const ZMIN = 0.2, ZMAX = 2.5, ZSTEP = 0.02;
+const stepZoom = dir => setZoom(Math.min(ZMAX, Math.max(ZMIN, Math.round((zoom + dir * ZSTEP) * 100) / 100)));
+[["zoomIn", 1], ["zoomOut", -1]].forEach(([id, dir]) => {
+  const btn = $(id);
+  let t1 = null, t2 = null;
+  const stop = () => { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; };
+  btn.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    stepZoom(dir);
+    t1 = setTimeout(() => { t2 = setInterval(() => stepZoom(dir), 60); }, 400);
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(ev => btn.addEventListener(ev, stop));
+  btn.addEventListener("click", e => { if (e.detail === 0) stepZoom(dir); });   // Tastatur (Enter/Leertaste)
+  btn.addEventListener("contextmenu", e => e.preventDefault());
+});
+$("zoomReset").onclick = () => setZoom(1);
+
+$("btnSave").onclick = () => {
+  const blob = new Blob([JSON.stringify(exportData(), null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  a.href = URL.createObjectURL(blob);
+  a.download = `Strukturlegen_Stoffklassen_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$("btnLoad").onclick = () => $("fileIn").click();
+$("fileIn").onchange = e => {
+  const file = e.target.files[0]; if (!file) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const d = sanitize(JSON.parse(rd.result));
+      setMode("move");
+      state = pickState(d);
+      $("chkStruct").checked = d.halb;
+      document.body.classList.toggle("halb", d.halb);
+      buildAll(); save();
+    } catch (err) { ask({ text: "Die Datei konnte nicht geladen werden. Bitte eine mit „Als Datei speichern“ erzeugte .json-Datei wählen.", cancel: "Schließen" }); }
+    e.target.value = "";
+  };
+  rd.readAsText(file);
+};
+
+
+/* Druck: Inhalt auf eine Seite (A4 quer) einpassen */
+function preparePrint() {
+  $("phWho").textContent = (state.who ? "Name: " + state.who + " · " : "") + new Date().toLocaleDateString("de-DE");
+  const placed = state.items.filter(i => !i.inTray);
+  if (!placed.length) return;
+  let minX = Infinity, minY = Infinity, maxX = 0, maxY = 0;
+  placed.forEach(it => {
+    const el = els.get(it.id);
+    minX = Math.min(minX, it.x); minY = Math.min(minY, it.y);
+    maxX = Math.max(maxX, it.x + el.offsetWidth); maxY = Math.max(maxY, it.y + el.offsetHeight);
+  });
+  document.querySelectorAll(".clab").forEach(lb => {
+    minX = Math.min(minX, lb.offsetLeft); minY = Math.min(minY, lb.offsetTop - lb.offsetHeight);
+    maxX = Math.max(maxX, lb.offsetLeft + lb.offsetWidth);
+  });
+  minX -= 14; minY -= 14; maxX += 14; maxY += 14;
+  const headH = 130;
+  // Seitenformat passend zur Anordnung: hohe Anordnungen hochkant, breite quer
+  const portrait = (maxY - minY) > (maxX - minX) * 1.1;
+  let ps = $("pageStyle");
+  if (!ps) { ps = document.createElement("style"); ps.id = "pageStyle"; document.head.appendChild(ps); }
+  ps.textContent = `@media print { @page { size: A4 ${portrait ? "portrait" : "landscape"}; margin: 10mm; } }`;
+  const PW = portrait ? 700 : 1030, PH = portrait ? 1010 : 690;
+  const s = Math.min(1, PW / (maxX - minX), (PH - headH) / (maxY - minY));
+  board.style.transform = `scale(${s}) translate(${-minX}px, ${-minY}px)`;
+  sizer.style.width = (maxX - minX) * s + "px";
+  sizer.style.height = (maxY - minY) * s + "px";
+}
+addEventListener("beforeprint", preparePrint);
+addEventListener("afterprint", applyZoom);
+
+$("btnFull").onclick = () => {
+  const d = document, de = d.documentElement;
+  try {
+    if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    else (de.requestFullscreen || de.webkitRequestFullscreen).call(de);
+  } catch (_) { toast("Vollbild wird von diesem Browser nicht unterstützt."); }
+};
+
+$("btnSolution").onclick = () => {
+  const on = document.body.classList.toggle("solution");
+  $("btnSolution").textContent = on ? "Lösungshinweis ausblenden" : "Lösungshinweis";
+};
+
+addEventListener("resize", () => drawLinks());
+
+/* =========================================================
+   9b. Überprüfen mit gestuften Hilfestellungen
+   ========================================================= */
+const cardName = c => "„" + SUB_BY_ID[c.sid].name + "“";
+const listNames = arr => { const n = arr.map(cardName); return n.length > 1 ? n.slice(0, -1).join(", ") + " und " + n[n.length - 1] : (n[0] || ""); };
+function labelOk(L, key) {
+  const r = { name: !!L && NAME_OK[key].test(norm(L.name)), fg: !!L && FG_OK[key].test(norm(L.fg)) };
+  r.all = r.name && r.fg;
+  return r;
+}
+function markOk(c) {
+  const M = new Set(c.mk || []), { req, opt } = SUB_BY_ID[c.sid].fg;
+  for (const k of req) if (!M.has(k)) return false;
+  for (const k of M) if (!req.has(k) && !opt.has(k)) return false;
+  return true;
+}
+function evaluate() {
+  const cards = state.items.filter(i => i.type === "card");
+  const inTray = cards.filter(c => c.inTray).length;
+  if (inTray) return { phase: 0, inTray };
+  if (!groupingOk()) return { phase: 2 };
+  const badL = [];
+  for (const [k, list] of clusters()) { const key = keyOf(list[0]); const r = labelOk((state.lab || {})[k], key); if (!r.all) badL.push({ k, key, r, list }); }
+  if (badL.length) return { phase: 3, badL };
+  const badM = cards.filter(c => !markOk(c));
+  if (badM.length) return { phase: 4, badM };
+  return { phase: 5 };
+}
+/* Analyse einer falschen Gruppierung */
+function analyse() {
+  const res = { misplaced: [], split: [], pairs: new Set(), n: 0 };
+  const maj = new Map(), cl = clusters();
+  res.n = cl.size;
+  for (const [k, list] of cl) {
+    const cnt = {};
+    list.forEach(c => { cnt[keyOf(c)] = (cnt[keyOf(c)] || 0) + 1; });
+    const best = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0];
+    maj.set(k, best);
+    list.forEach(c => { if (keyOf(c) !== best) { res.misplaced.push(c); res.pairs.add([keyOf(c), best].sort().join("|")); } });
+  }
+  const homes = {};
+  for (const [k, list] of cl) list.forEach(c => { if (maj.get(k) === keyOf(c)) (homes[keyOf(c)] = homes[keyOf(c)] || []).push(k); });
+  for (const key in homes) {
+    const ks = homes[key], cnt = {};
+    ks.forEach(k => { cnt[k] = (cnt[k] || 0) + 1; });
+    if (Object.keys(cnt).length > 1) {
+      const main = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0];
+      for (const [k, list] of cl) if (k !== main) list.forEach(c => { if (keyOf(c) === key && maj.get(k) === key) res.split.push(c); });
+    }
+  }
+  return res;
+}
+const MAXLEVEL = { 0: 1, 1: 1, 2: 4, 3: 1, 4: 4, 5: 1 };
+function clearWarn() {
+  els.forEach(el => el.classList.remove("warn"));
+  state.badLab = [];
+}
+function warnCards(list) { list.forEach(c => { const el = els.get(c.id); if (el) el.classList.add("warn"); }); }
+
+function helpContent(r, level, explicit = false) {
+  const H = (head, body) => ({ head, body });
+  switch (r.phase) {
+    case 0: return H("Noch nicht alle Karten auf der Fläche",
+      `Ziehe alle Karten aus der linken Spalte auf die Arbeitsfläche und gruppiere sie (noch ${r.inTray} ${r.inTray === 1 ? "Karte" : "Karten"} in der Spalte). Sobald alle Karten auf der Fläche liegen, wird deine Gruppierung automatisch überprüft.`);
+    case 1: return H("Ordnungssystem beschreiben",
+      "Beschreibe zuerst im Kasten „Mein Ordnungssystem“, nach welchem System du die Karten gruppiert hast. Überprüfe danach erneut.");
+    case 2: {
+      const a = analyse();
+      if (level === 1) return H("Dein Ordnungssystem passt noch nicht ganz",
+        "Sortiere die Stoffe nach ihrer <b>funktionellen Gruppe</b>. Vergleiche dazu die Strukturformeln: Welche Atome kommen außer C und H vor? Welche Bindungen (Einfach-, Doppel-, Dreifachbindung) gibt es und wo sitzen sie?");
+      if (level === 2) {
+        let t = `Gesucht sind <b>${CLASS_COUNT} Stoffklassen</b>. Du hast im Moment ${a.n} ${a.n === 1 ? "Gruppe bzw. Einzelkarte" : "Gruppen bzw. Einzelkarten"}; ${a.misplaced.length + a.split.length} ${a.misplaced.length + a.split.length === 1 ? "Karte liegt" : "Karten liegen"} noch nicht richtig.`;
+        const tips = [...a.pairs].slice(0, 3).map(pq => { const [x, y] = pq.split("|"); return `<li>Unterscheide genau: Die einen Stoffe haben ${FEATURE[x]}, die anderen haben ${FEATURE[y]}.</li>`; });
+        if (a.split.length) tips.push("<li>Stoffe mit derselben funktionellen Gruppe sollen in <b>einer gemeinsamen</b> Gruppe stehen – manche sind noch auf mehrere Gruppen verteilt.</li>");
+        return H("Hilfe: Worauf du achten solltest", t + (tips.length ? `<ul>${tips.join("")}</ul>` : ""));
+      }
+      if (level === 3) {
+        warnCards(a.misplaced.concat(a.split));
+        let t = "";
+        if (a.misplaced.length) t += `<p style="margin:0 0 6px">Diese Karten passen nicht zu den anderen Karten in ihrer Gruppe (rot umrandet): ${listNames(a.misplaced)}.</p>`;
+        if (a.split.length) t += `<p style="margin:0">Diese Karten gehören zu einer anderen Gruppe mit gleicher funktioneller Gruppe: ${listNames(a.split)}.</p>`;
+        return H("Hilfe: Diese Karten liegen falsch", t);
+      }
+      const c = a.misplaced[0] || a.split[0];
+      warnCards([c]);
+      const partners = state.items.filter(i => i.type === "card" && i !== c && keyOf(i) === keyOf(c));
+      if (!partners.length)
+        return H("Hilfe: Konkreter Tipp", `${cardName(c)} ist der einzige Stoff seiner Stoffklasse (${FEATURE[keyOf(c)]}). Nimm die Karte aus ihrer Gruppe heraus (✂️ Gruppierung aufheben) und lass sie allein liegen.`);
+      return H("Hilfe: Konkreter Tipp", `${cardName(c)} gehört zusammen mit ${listNames(partners)} in eine Gruppe – alle haben ${FEATURE[keyOf(c)]}.`);
+    }
+    case 3: {
+      const named = Object.values(state.lab || {}).filter(L => L && (L.name || L.fg)).length;
+      if (!named) return H("✅ Deine Gruppierung ist korrekt!",
+        "Über jeder Gruppe steht jetzt „✎ Name der Stoffklasse“. Klicke darauf, gib den <b>Namen der Stoffklasse</b> ein und nenne die <b>funktionelle Gruppe</b>.");
+      return H("Beschriftung noch nicht fertig", `${r.badL.length} von ${CLASS_COUNT} Stoffklassen sind noch nicht vollständig oder nicht richtig beschriftet. Die Hinweise 💡 stehen direkt an den Beschriftungen – mit jedem weiteren Versuch werden sie genauer.`);
+    }
+    case 4: {
+      const anyMark = state.items.some(i => i.type === "card" && (i.mk || []).length);
+      if (level === 1) {
+        if (!anyMark) return H("✅ Alle Stoffklassen sind richtig beschriftet!",
+          "Markiere jetzt in jeder Strukturformel die Atome der <b>funktionellen Gruppe</b>: einfach auf die Atomsymbole tippen (oder vorher „🖍 Markieren“ wählen). Die Atome werden mit ihren Elektronenpaaren gelb markiert.");
+        return H("Markierungen noch nicht vollständig", `Bei ${r.badM.length} ${r.badM.length === 1 ? "Karte ist" : "Karten ist"} die funktionelle Gruppe noch nicht (richtig) markiert. Denke daran: Alkane haben keine funktionelle Gruppe.`);
+      }
+      if (level === 2) { warnCards(r.badM); return H("Hilfe: Diese Karten prüfen", `Rot umrandet: ${listNames(r.badM)}.`); }
+      if (level === 3) {
+        warnCards(r.badM);
+        const c = r.badM[0];
+        return H("Hilfe: So markierst du", `Bei ${cardName(c)} gehören zur funktionellen Gruppe: ${MARKTIP[keyOf(c)]}`);
+      }
+      const c = r.badM[0];
+      if (!explicit) {
+        warnCards(r.badM);
+        return H("Hilfe: So markierst du", `Bei ${cardName(c)} gehören zur funktionellen Gruppe: ${MARKTIP[keyOf(c)]}`);
+      }
+      c.mk = [...SUB_BY_ID[c.sid].fg.req];
+      applyMarks(c); warnCards([c]);
+      return H("Hilfe: Beispiel", `Bei ${cardName(c)} wurde die richtige Markierung eingetragen: ${MARKTIP[keyOf(c)]} Vergleiche mit den anderen Karten derselben Gruppe.`);
+    }
+    default: return H("🎉 Alles korrekt!", "Super – deine Gruppierung, die Beschriftungen und die Markierungen sind richtig. Die Gruppen wurden ordentlich angeordnet. Du kannst die Seite jetzt als PDF-Datei herunterladen und in deinen Aufschrieb einfügen.");
+  }
+}
+
+function runCheck(more = false) {
+  if (drag || resize || !$("fdlg").hidden) { clearTimeout(checkTimer); checkTimer = setTimeout(() => runCheck(false), 400); return; }
+  clearWarn();
+  const r = evaluate();
+  if (!state.help || state.help.phase !== r.phase) state.help = { phase: r.phase, level: 1 };
+  else if (more) state.help.level = Math.min(MAXLEVEL[r.phase], state.help.level + 1);
+  const prevDone = state.done;
+  state.done = r.phase;
+  // alles richtig → Karten einmalig ordentlich für die PDF anordnen
+  if (r.phase === 5 && prevDone !== 5) setTimeout(() => tidyArrange(true), 60);
+  const c = helpContent(r, state.help.level, more);
+  const box = $("helpBox");
+  box.hidden = false;
+  box.classList.toggle("ok", r.phase === 5 || (state.help.level === 1 && /^✅/.test(c.head)));
+  const max = MAXLEVEL[r.phase];
+  $("helpHead").innerHTML = c.head + (max > 1 ? ` <span style="font-weight:400;color:#9a3412">(Hilfe ${state.help.level}/${max})</span>` : "");
+  $("helpText").innerHTML = c.body;
+  $("btnMoreHelp").hidden = !(max > 1 && state.help.level < max);
+  updateProgress();
+  drawLinks(); save(true);
+}
+/* Ordentliche Endanordnung („Ausrichten“) – feste Anordnung in drei Spalten:
+     1. Spalte: Alkane, Alkene, Alkine (Kohlenwasserstoffe)
+     2. Spalte: Alkohole, Aldehyde, Ketone
+     3. Spalte: Carbonsäuren, Ester
+   Gruppen mit 4 oder mehr Kärtchen werden in zwei Reihen angeordnet, kleinere in einer Reihe.
+   Die Beschriftung steht jeweils über ihrer Gruppe, nichts überlappt. */
+const TIDY_COLS = [["Alkan", "Alken", "Alkin"], ["Alkohol", "Aldehyd", "Keton"], ["Carbonsäure", "Ester"]];
+function tidyArrange(auto = false) {
+  const P = 12, CGAP = 18, VGAP = 34, HGAP = 46, LGAP = 8;
+  // a) Kärtchen innerhalb jeder Gruppe: bisherige Reihenfolge, ab 4 Kärtchen zwei Reihen
+  const gids = [...new Set(state.items.filter(i => i.g && !i.inTray).map(i => i.g))];
+  state.gw = state.gw || {};
+  gids.forEach(g => {
+    const mem = state.items.filter(i => i.g === g && !i.inTray);
+    const b = bbox(mem);
+    const sorted = mem.slice().sort((a, c) => {
+      const ha = els.get(a.id).offsetHeight / 2;
+      return Math.abs(a.y - c.y) < ha ? a.x - c.x : a.y - c.y;
+    });
+    const perRow = sorted.length >= 4 ? Math.ceil(sorted.length / 2) : sorted.length;
+    let x = 0, y = 0, rowH = 0, n = 0, maxX = 0;
+    sorted.forEach(m => {
+      const el = els.get(m.id), w = el.offsetWidth, h = el.offsetHeight;
+      if (n >= perRow) { x = 0; y += rowH + CGAP; rowH = 0; n = 0; }
+      m.x = Math.round(b.x0 + x); m.y = Math.round(b.y0 + y); applyItem(m);
+      x += w + CGAP; rowH = Math.max(rowH, h); n++; maxX = Math.max(maxX, x - CGAP);
+    });
+    recordBase(g);
+    if (perRow < sorted.length) state.gw[g] = maxX + 1; else delete state.gw[g];
+  });
+  drawLinks();
+  // b) Blöcke = Gruppe bzw. Einzelkarte/Begriff samt Beschriftung
+  const blocks = [], seen = new Set();
+  state.items.forEach(it => {
+    if (it.inTray || seen.has(it)) return;
+    const mem = it.g ? state.items.filter(i => i.g === it.g && !i.inTray) : [it];
+    mem.forEach(m => seen.add(m));
+    const b = bbox(mem);
+    const key = it.g || (it.type === "card" ? "c:" + it.id : null);
+    const lab = key ? document.querySelector(`.clab[data-k="${key}"]`) : null;
+    const card = mem.find(m => m.type === "card");
+    const pad = it.g ? P : 0, lh = lab ? lab.offsetHeight + LGAP : 0;
+    blocks.push({ mem, b, pad, lh, cls: card ? keyOf(card) : null,
+                  w: Math.max(b.x1 - b.x0 + 2 * pad, lab ? lab.offsetWidth : 0), h: b.y1 - b.y0 + 2 * pad + lh });
+  });
+  if (!blocks.length) return;
+  // c) Spalten füllen (feste Reihenfolge), übrige Blöcke kommen in eine weitere Spalte
+  const cols = TIDY_COLS.map(keys => keys.flatMap(k => blocks.filter(bk => bk.cls === k)));
+  const rest = blocks.filter(bk => !cols.some(c => c.includes(bk)));
+  if (rest.length) cols.push(rest);
+  const X0 = 40, Y0 = 40;
+  let cx = X0;
+  cols.forEach(col => {
+    if (!col.length) return;
+    let cy = Y0;
+    col.forEach(bk => {
+      const dx = cx + bk.pad - bk.b.x0, dy = cy + bk.lh + bk.pad - bk.b.y0;
+      bk.mem.forEach(m => { m.x = Math.round(m.x + dx); m.y = Math.round(m.y + dy); applyItem(m); });
+      cy += bk.h + VGAP;
+    });
+    cx += Math.max(...col.map(bk => bk.w)) + HGAP;
+  });
+  growBoard(); drawLinks(); fitAll(); save(true);
+  pushHist();
+  toast(auto ? "🎉 Alles richtig! Die Gruppen wurden ordentlich angeordnet – du kannst jetzt die PDF herunterladen."
+             : "📐 Die Gruppen wurden ordentlich ausgerichtet.");
+}
+
+function updateProgress() {
+  document.querySelectorAll("#progress li").forEach(li => li.classList.toggle("ok", +li.dataset.p < (state.done ?? -1)));
+  const ready = evaluate().phase === 5;
+  ["btnPdf", "btnPrint"].forEach(id => $(id).classList.toggle("locked", !ready));
+  ["btnTidy", "btnTidy2"].forEach(id => { $(id).hidden = !ready; });
+}
+$("btnMoreHelp").onclick = () => runCheck(true);
+
+/* Formular-Dialog mit mehreren Feldern */
+function formDialog(title, fields) {
+  return new Promise(resolve => {
+    const d = $("fdlg"), box = $("fdlgFields");
+    $("fdlgTitle").textContent = title;
+    box.innerHTML = "";
+    fields.forEach(f => {
+      const lab = document.createElement("label");
+      lab.textContent = f.label;
+      const inp = document.createElement(f.multi ? "textarea" : "input");
+      inp.value = f.value || ""; inp.dataset.k = f.key; if (f.ph) inp.placeholder = f.ph;
+      lab.appendChild(inp); box.appendChild(lab);
+    });
+    d.hidden = false;
+    const close = v => { d.hidden = true; $("fdlgOk").onclick = $("fdlgCancel").onclick = null; resolve(v); };
+    $("fdlgOk").onclick = () => { const v = {}; box.querySelectorAll("[data-k]").forEach(i => { v[i.dataset.k] = i.value.trim(); }); close(v); };
+    $("fdlgCancel").onclick = () => close(null);
+    setTimeout(() => { const f = box.querySelector("input,textarea"); if (f) f.focus({ preventScroll: true }); }, 30);
+  });
+}
+$("labels").addEventListener("pointerdown", e => { if (e.target.closest(".clab")) e.stopPropagation(); });
+$("labels").addEventListener("click", async e => {
+  const lb = e.target.closest(".clab");
+  if (!lb) return;
+  const k = lb.dataset.k, L = (state.lab || {})[k] || {};
+  const v = await formDialog("Stoffklasse beschriften", [
+    { key: "name", label: "Name der Stoffklasse", value: L.name, ph: "z. B. …" },
+    { key: "fg", label: "Name der funktionellen Gruppe", value: L.fg, ph: "Wie heißt die funktionelle Gruppe?" }
+  ]);
+  if (!v) return;
+  state.lab = state.lab || {};
+  state.lab[k] = { name: v.name.slice(0, 80), fg: v.fg.slice(0, 120) };
+  state.badLab = (state.badLab || []).filter(x => x !== k);
+  const mem = clusterMembers(k), key = keyOf(mem.find(i => i.type === "card")), res = labelOk(state.lab[k], key);
+  state.labTry = state.labTry || {};
+  const t = state.labTry[k] = state.labTry[k] || { name: 0, fg: 0 };
+  if (state.lab[k].name && !res.name) t.name++;
+  if (state.lab[k].fg && !res.fg) t.fg++;
+  if (res.all) toast(`✅ Richtig: ${PLURAL[key]}!`);
+  else if ((state.lab[k].name && !res.name) || (state.lab[k].fg && !res.fg)) toast("Noch nicht ganz – lies den Hinweis 💡 an der Beschriftung.");
+  drawLinks(); save(); updateProgress();
+});
+
+/* Ordnungssystem und Name */
+$("who").addEventListener("input", e => { state.who = e.target.value; save(); });
+$("btnHideSide").onclick = () => { document.body.classList.add("noside"); drawLinks(); };
+$("sideTab").onclick = () => { document.body.classList.remove("noside"); drawLinks(); };
+
+/* PDF: nur wenn alles korrekt ist */
+/* ---------- PDF-Datei direkt im Browser erzeugen (ohne Druckdialog) ----------
+   Die Arbeitsfläche wird auf eine Zeichenfläche (Canvas) übertragen, als JPEG-Bild
+   in eine einseitige A4-PDF eingebettet und als Datei heruntergeladen. */
+const EMOJI_FONTS = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+function loadImg(svgStr) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = rej;
+    im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
+  });
+}
+function svgForExport(svgEl, w, h, S) {
+  const c = svgEl.cloneNode(true);
+  c.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  c.setAttribute("width", Math.round(w * S)); c.setAttribute("height", Math.round(h * S));
+  c.style.color = "#0f172a";
+  c.querySelectorAll(".ha").forEach(e => { e.setAttribute("fill", "#fde047"); e.setAttribute("opacity", e.classList.contains("on") ? ".95" : "0"); });
+  c.querySelectorAll(".hb, .hp").forEach(e => {
+    e.setAttribute("stroke", "#fde047"); e.setAttribute("stroke-linecap", "round");
+    e.setAttribute("stroke-width", e.classList.contains("hb") ? "16" : "11");
+    e.setAttribute("opacity", e.classList.contains("on") ? ".95" : "0");
+  });
+  return new XMLSerializer().serializeToString(c);
+}
+function rr(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+}
+const visibleColor = c => c && c !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(c);
+function drawBox(ctx, el, r) {
+  const cs = getComputedStyle(el), bw = parseFloat(cs.borderTopWidth) || 0, rad = parseFloat(cs.borderTopLeftRadius) || 0;
+  rr(ctx, r.x + bw / 2, r.y + bw / 2, r.w - bw, r.h - bw, rad);
+  if (visibleColor(cs.backgroundColor)) { ctx.fillStyle = cs.backgroundColor; ctx.fill(); }
+  if (bw) { ctx.lineWidth = bw; ctx.strokeStyle = cs.borderTopColor; ctx.setLineDash([]); ctx.stroke(); }
+}
+function textRuns(el, bold = false, out = [], sub = false, hl = false) {
+  el.childNodes.forEach(n => {
+    if (n.nodeType === 3) out.push({ t: n.nodeValue, bold, sub, hl });
+    else if (n.nodeType === 1 && !n.classList.contains("ed") && getComputedStyle(n).display !== "none")
+      textRuns(n, bold || n.tagName === "B" || parseInt(getComputedStyle(n).fontWeight) >= 600, out,
+               sub || n.tagName === "SUB", hl || (n.classList.contains("fgv") && n.classList.contains("on")));
+  });
+  return out;
+}
+function drawText(ctx, el, r) {
+  const cs = getComputedStyle(el);
+  const fs = parseFloat(cs.fontSize), lh = cs.lineHeight === "normal" ? fs * 1.25 : parseFloat(cs.lineHeight);
+  const fam = cs.fontFamily + "," + EMOJI_FONTS, baseW = parseInt(cs.fontWeight) || 400;
+  const pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, pt = parseFloat(cs.paddingTop) || 0;
+  const maxW = cs.whiteSpace === "nowrap" ? Infinity : r.w - pl - pr + 1;
+  const font = (b, sub) => `${cs.fontStyle} ${b ? 700 : baseW} ${sub ? fs * 0.72 : fs}px ${fam}`;
+  // Wörter mit Fettdruck-Information
+  const words = [];
+  textRuns(el, baseW >= 600).forEach(run => run.t.replace(/\s+/g, " ").split(/(?= )/).forEach(w => { if (w) words.push({ t: w, b: run.bold, sub: run.sub, hl: run.hl }); }));
+  const lines = []; let cur = [], cw = 0;
+  words.forEach(w => {
+    ctx.font = font(w.b, w.sub);
+    const ww = ctx.measureText(w.t).width;
+    if (cur.length && cw + ww > maxW && !w.sub) { lines.push({ cur, cw }); cur = []; cw = 0; w = { t: w.t.replace(/^ /, ""), b: w.b, sub: w.sub, hl: w.hl }; }
+    ctx.font = font(w.b, w.sub);
+    const w2 = ctx.measureText(w.t).width;
+    cur.push({ ...w, w: w2 }); cw += w2;
+  });
+  if (cur.length) lines.push({ cur, cw });
+  ctx.fillStyle = cs.color; ctx.textBaseline = "middle";
+  const align = cs.textAlign;
+  lines.forEach((ln, i) => {
+    let x = r.x + pl;
+    if (align === "center") x = r.x + (r.w - ln.cw) / 2;
+    else if (align === "right" || align === "end") x = r.x + r.w - pr - ln.cw;
+    const y = r.y + pt + lh * i + lh / 2;
+    ln.cur.forEach((w, wi) => {
+      if (w.hl) {   // gelbe Markierung hinter dem Text (führendes Leerzeichen nicht mitmarkieren)
+        ctx.font = font(w.b, w.sub);
+        const lead = /^ /.test(w.t) ? ctx.measureText(" ").width : 0;
+        ctx.fillStyle = "#fde047"; rr(ctx, x + lead - 3, y - fs * 0.68, w.w - lead + 6, fs * 1.36, 4); ctx.fill();
+        ctx.fillStyle = cs.color;
+      }
+      ctx.font = font(w.b, w.sub); ctx.fillText(w.t, x, y + (w.sub ? fs * 0.3 : 0)); x += w.w;
+    });
+  });
+}
+
+async function renderCanvas() {
+  const br = board.getBoundingClientRect();
+  const rel = el => { const r = el.getBoundingClientRect(); return { x: (r.left - br.left) / zoom, y: (r.top - br.top) / zoom, w: r.width / zoom, h: r.height / zoom }; };
+  const placed = state.items.filter(i => !i.inTray && els.get(i.id)).sort((a, b) => a.z - b.z);
+  const frames = [...svg.querySelectorAll("rect[data-g]")].map(r => ({ x: +r.getAttribute("x"), y: +r.getAttribute("y"), w: +r.getAttribute("width"), h: +r.getAttribute("height"), fill: r.getAttribute("fill"), stroke: r.getAttribute("stroke") }));
+  const labels = [...document.querySelectorAll("#labels .clab")];
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const grow = r => { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h); };
+  placed.forEach(i => grow(rel(els.get(i.id)))); frames.forEach(grow); labels.forEach(l => grow(rel(l)));
+  const M = 24, HEAD = 70;
+  const W = x1 - x0 + 2 * M, H = y1 - y0 + 2 * M + HEAD;
+  const S = Math.max(1, Math.min(2.5, Math.sqrt(14e6 / (W * H))));
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(W * S); cv.height = Math.round(H * S);
+  const ctx = cv.getContext("2d");
+  ctx.scale(S, S);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+  // Kopf
+  ctx.fillStyle = "#0f172a"; ctx.textBaseline = "alphabetic";
+  ctx.font = `700 22px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`;
+  ctx.fillText("Advance Organizer: Stoffklassen der Organischen Chemie", M, M + 22);
+  ctx.font = `400 14px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`; ctx.fillStyle = "#334155";
+  ctx.fillText((state.who ? "Name: " + state.who + "   ·   " : "") + new Date().toLocaleDateString("de-DE"), M, M + 46);
+  ctx.translate(M - x0, M + HEAD - y0);
+  // Gruppenrahmen
+  frames.forEach(f => {
+    rr(ctx, f.x, f.y, f.w, f.h, 18);
+    ctx.fillStyle = f.fill; ctx.fill();
+    ctx.setLineDash([9, 6]); ctx.lineWidth = 2.5; ctx.strokeStyle = f.stroke; ctx.stroke(); ctx.setLineDash([]);
+  });
+  // Beschriftungen der Stoffklassen
+  labels.forEach(l => {
+    drawBox(ctx, l, rel(l));
+    l.querySelectorAll(".cn, .cf").forEach(t => drawText(ctx, t, rel(t)));
+  });
+  // Kärtchen
+  for (const it of placed) {
+    const el = els.get(it.id);
+    drawBox(ctx, el, rel(el));
+    if (it.type === "term") { const t = el.querySelector(".lbl"); if (t) drawText(ctx, t, rel(t)); continue; }
+    const sv = el.querySelector(".st svg");
+    if (sv) { const r = rel(sv); try { ctx.drawImage(await loadImg(svgForExport(sv, r.w, r.h, S)), r.x, r.y, r.w, r.h); } catch (_) {} }
+    el.querySelectorAll(".nm, .tv, .fm, .lf > span:last-child").forEach(t => { const r = rel(t); if (r.w > 0 && r.h > 0 && t.textContent.trim()) drawText(ctx, t, r); });
+    const ic = el.querySelector(".lf .ic");
+    if (ic) {
+      const r = rel(ic), isv = ic.querySelector("svg");
+      if (isv) { try { ctx.drawImage(await loadImg(svgForExport(isv, r.w, r.h, S)), r.x, r.y, r.w, r.h); } catch (_) {} }
+      else {
+        const fs = parseFloat(getComputedStyle(ic).fontSize);
+        ctx.font = `${fs}px ${EMOJI_FONTS}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#000";
+        ctx.fillText(ic.textContent.trim(), r.x + r.w / 2, r.y + r.h / 2);
+        ctx.textAlign = "left";
+      }
+    }
+  }
+  return cv;
+}
+/* einseitige PDF mit eingebettetem JPEG */
+function pdfFromJpeg(jpg, iw, ih) {
+  const land = iw >= ih, pw = land ? 841.89 : 595.28, ph = land ? 595.28 : 841.89, m = 24;
+  const sc = Math.min((pw - 2 * m) / iw, (ph - 2 * m) / ih), w = iw * sc, h = ih * sc, x = (pw - w) / 2, y = ph - m - h;
+  const enc = new TextEncoder(), parts = [], offs = [];
+  let len = 0;
+  const add = d => { const b = typeof d === "string" ? enc.encode(d) : d; parts.push(b); len += b.length; };
+  const obj = (n, body) => { offs[n] = len; add(`${n} 0 obj\n`); body(); add("\nendobj\n"); };
+  add("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  obj(1, () => add("<< /Type /Catalog /Pages 2 0 R >>"));
+  obj(2, () => add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"));
+  obj(3, () => add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`));
+  obj(4, () => { add(`<< /Type /XObject /Subtype /Image /Width ${iw} /Height ${ih} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); add(jpg); add("\nendstream"); });
+  const content = `q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /Im0 Do Q`;
+  obj(5, () => add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
+  const xref = len;
+  add(`xref\n0 6\n0000000000 65535 f \n` + [1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, "0") + " 00000 n \n").join(""));
+  add(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: "application/pdf" });
+}
+let pdfUrl = null;
+async function doPdf() {
+  if (evaluate().phase !== 5) {
+    toast("Die PDF-Datei kannst du herunterladen, sobald alles korrekt ist.");
+    return;
+  }
+  ["btnPdf", "btnPrint"].forEach(id => $(id).classList.add("busy"));
+  toast("PDF wird erstellt …");
+  try {
+    const cv = await renderCanvas();
+    const b64 = cv.toDataURL("image/jpeg", 0.92).split(",")[1], bin = atob(b64);
+    const jpg = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) jpg[i] = bin.charCodeAt(i);
+    const blob = pdfFromJpeg(jpg, cv.width, cv.height);
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    pdfUrl = URL.createObjectURL(blob);
+    const fname = "Advance_Organizer_Stoffklassen" + (state.who ? "_" + state.who.trim().replace(/[^\wäöüÄÖÜß-]+/g, "_") : "") + ".pdf";
+    const a = document.createElement("a");
+    a.href = pdfUrl; a.download = fname; a.rel = "noopener";
+    document.body.appendChild(a); a.click(); a.remove();
+    // falls der Browser den automatischen Download blockiert: Link zum Antippen
+    const box = $("pdfLink");
+    box.innerHTML = `✅ Die PDF-Datei wurde erstellt. Falls der Download nicht automatisch startet: <a href="${pdfUrl}" download="${esc(fname)}" target="_blank" rel="noopener">📄 ${esc(fname)} öffnen</a>`;
+    box.hidden = false;
+    toast("✅ PDF-Datei erstellt.");
+  } catch (err) {
+    console.error(err);
+    if (await ask({ text: "Die PDF-Datei konnte in diesem Browser nicht direkt erstellt werden. Soll stattdessen das Druckfenster geöffnet werden? Dort als Drucker „Als PDF speichern“ wählen.", ok: "Druckfenster öffnen" })) window.print();
+  } finally {
+    ["btnPdf", "btnPrint"].forEach(id => $(id).classList.remove("busy"));
+  }
+}
+$("btnPdf").onclick = doPdf;
+$("btnPrint").onclick = doPdf;
+$("btnTidy").onclick = () => tidyArrange();
+$("btnTidy2").onclick = () => tidyArrange();
+
+/* =========================================================
+   10. Start
+   ========================================================= */
+let loaded = null;
+try { const raw = localStorage.getItem(STORE_KEY); if (raw) loaded = sanitize(JSON.parse(raw)); } catch (_) { loaded = null; }
+if (loaded) {
+  state = pickState(loaded);
+  $("chkStruct").checked = loaded.halb;
+  document.body.classList.toggle("halb", loaded.halb);
+} else {
+  state = freshState();
+}
+buildAll();
+$("who").value = state.who || "";
+pushHist();
+updateProgress();
+runCheck(false);
+// nach dem Laden der Schriften Linien neu berechnen
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { equalizeCards(); growBoard(); drawLinks(); });
+})();
+</script>
+</body>
+</html>
