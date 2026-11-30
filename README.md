@@ -41,6 +41,9 @@ benachbarten C-Atome zur Markierung, bei der Aldehyd-Gruppe ein H-Atom am Carbon
 - **Gruppieren** / **Gruppierung aufheben**, Gruppenfarben, Gruppenrahmen in der Größe veränderbar (Kärtchen ordnen sich neu an)
 - **Markieren:** Atome der funktionellen Gruppe antippen – Atom, freie Elektronenpaare und Bindungen werden gelb
 - Automatische Überprüfung mit gestuften Hilfen (Gruppierung, Name der Stoffklasse, funktionelle Gruppe, Markierungen)
+- Beim Benennen von Stoffklasse und funktioneller Gruppe sechs Hilfestufen (genau hinschauen → Merkmal → Bauprinzip des Namens →
+  Lückenwort → Auswahl → Lösung), abrufbar über „💡 Tipp“ im Beschriftungsdialog, dazu gezielte Rückmeldung auf typische
+  Fehler (Einzelstoff statt Stoffklasse, Verwechslung ähnlicher Gruppen, Tippfehler)
 - **Ausrichten:** ordnet die fertigen Gruppen übersichtlich in drei Spalten an
 - **Als PDF herunterladen** (A4), sobald alles korrekt ist
 - Zurück-Button (auch Strg+Z), Zoom in 2-%-Schritten, Halbstrukturformel ein-/ausblendbar

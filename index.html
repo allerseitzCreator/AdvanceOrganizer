@@ -233,6 +233,11 @@
   .clab.bad { border-color: #dc2626 !important; background: #fef2f2; }
   .clab.ok { border-color: #16a34a !important; background: #f0fdf4; }
   .clab .fgv.on { background: #fde047; border-radius: 4px; padding: 0 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  #fdlg .tiprow { display: flex; align-items: flex-start; gap: 8px; margin: -4px 0 12px; }
+  #fdlg .tipbtn { flex: 0 0 auto; font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 8px; border: 1px solid #fcd34d; background: #fffbeb; color: #92400e; cursor: pointer; }
+  #fdlg .tipbox { flex: 1 1 auto; font-size: 13px; line-height: 1.4; color: #9a3412; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; padding: 6px 9px; }
+  .lvl { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; background: #f59e0b; border-radius: 6px; padding: 0 5px; margin-right: 2px; }
+  .gap { letter-spacing: .5px; white-space: nowrap; }
   .clab .lh { margin-top: 5px; padding-top: 5px; border-top: 1px dashed #fca5a5; color: #9a3412; font-size: 12.5px; }
   @media print { .clab .lh, .clab .ed { display: none; } }
 
@@ -1446,36 +1451,133 @@ function clusterMembers(k) {
   return k.startsWith("c:") ? state.items.filter(i => "c:" + i.id === k) : state.items.filter(i => i.g === k && !i.inTray);
 }
 
-/* gestufte Hilfen zur Beschriftung: Stufe = Anzahl der falschen Versuche (1–4) */
+/* gestufte Hilfen zur Beschriftung
+   Stufe = Anzahl der falschen Versuche bzw. angeforderten Tipps (1–6):
+   1 genau hinschauen · 2 Merkmal/Endung · 3 Bauprinzip des Namens · 4 Lückenwort · 5 Auswahl · 6 Lösung
+   Zusätzlich gibt es eine gezielte Rückmeldung auf typische Fehleingaben. */
+const HINT_MAX = 6;
 const ENDING = { Alkan: "-an", Alken: "-en", Alkin: "-in", Alkohol: "-ol", Aldehyd: "-al", Keton: "-on", Carbonsäure: "-säure", Ester: "-ester" };
 const WORDBANK_FG = "Hydroxy-Gruppe · Aldehyd-Gruppe · Keto-Gruppe · Carboxy-Gruppe · Ester-Gruppe · C=C-Doppelbindung · C≡C-Dreifachbindung · keine funktionelle Gruppe";
+const stufe = n => `<span class="lvl">Hilfe ${n}/${HINT_MAX}</span> `;
+// Lückenwort: erster Buchstabe, Lücken, letzter Buchstabe (z. B. „H _ _ _ _ _ y-Gruppe“)
+const gapWord = w => w.length <= 3 ? w : w[0] + " " + "_ ".repeat(w.length - 2) + w[w.length - 1];
+function gapName(key) {               // Stoffklasse: „Alk“ bzw. „Alkan“ bleibt stehen
+  const n = NAME_SHOW[key], keep = /^Alkan(?!e$)/.test(n) ? 5 : Math.min(3, n.length - 2);
+  return n.slice(0, keep) + " " + "_ ".repeat(n.length - keep - 1) + n[n.length - 1];
+}
+function gapFg(key) {
+  const f = FG_SHOW[key][0][1];
+  if (key === "Alkan") return "k _ _ _ e funktionelle Gruppe";
+  if (key === "Alken" || key === "Alkin") { const w = f.slice(4).replace("bindung", ""); return f.slice(0, 4) + gapWord(w) + "bindung"; }
+  return gapWord(f.replace("-Gruppe", "")) + "-Gruppe";
+}
+const NAME_RULE = {
+  Alkan: "Der Name einer Stoffklasse wird aus <b>„Alk“ + Endung der Stoffnamen + „e“</b> (Mehrzahl) gebildet. Beispiel aus einer anderen Gruppe: Ethen, Propen → Alk + en + e = Alkene.",
+  Alken: "Der Name einer Stoffklasse wird aus <b>„Alk“ + Endung der Stoffnamen + „e“</b> (Mehrzahl) gebildet. Beispiel aus einer anderen Gruppe: Methan, Butan → Alk + an + e = Alkane.",
+  Alkin: "Der Name einer Stoffklasse wird aus <b>„Alk“ + Endung der Stoffnamen + „e“</b> (Mehrzahl) gebildet. Beispiel aus einer anderen Gruppe: Methan, Butan → Alk + an + e = Alkane.",
+  Alkohol: "Die Stoffe sind von den Alkanen abgeleitet: Ethan → Ethan<b>ol</b>. Der Name der Stoffklasse ist darum <b>„Alkan“ + Endung + „e“</b> (Mehrzahl).",
+  Aldehyd: "Die Stoffe sind von den Alkanen abgeleitet: Butan → Butan<b>al</b>. Der Name der Stoffklasse ist darum <b>„Alkan“ + Endung + „e“</b> (Mehrzahl).",
+  Keton: "Die Stoffe sind von den Alkanen abgeleitet: Propan → Propan<b>on</b>. Der Name der Stoffklasse ist darum <b>„Alkan“ + Endung + „e“</b> (Mehrzahl).",
+  Carbonsäure: "Die Stoffe sind von den Alkanen abgeleitet: Ethan → Ethan<b>säure</b>. Der Name der Stoffklasse ist darum <b>„Alkan“ + „säuren“</b> (Mehrzahl).",
+  Ester: "Die Stoffnamen sind zusammengesetzt, z. B. Ethansäure-ethyl-<b>ester</b>. Die Stoffklasse heißt wie der <b>letzte Wortteil</b>."
+};
+const FG_LOOK = {
+  Alkan: "Schau dir die Bindungen und Atome an: Gibt es überhaupt einen besonderen Molekülteil?",
+  Alken: "Schau dir die Bindungen zwischen den C-Atomen an: Ist eine Bindung anders als die übrigen?",
+  Alkin: "Schau dir die Bindungen zwischen den C-Atomen an: Ist eine Bindung anders als die übrigen?",
+  Alkohol: "Schau dir an, welche Atome außer C und H vorkommen und woran sie gebunden sind.",
+  Aldehyd: "Schau dir das O-Atom an: Wie ist es gebunden, und wo in der Kette sitzt es?",
+  Keton: "Schau dir das O-Atom an: Wie ist es gebunden, und wo in der Kette sitzt es?",
+  Carbonsäure: "Schau dir das Kettenende mit den O-Atomen an: Wie viele O-Atome sitzen dort, und wie sind sie gebunden?",
+  Ester: "Schau dir die O-Atome an: Wie sind sie gebunden, und was verbindet das eine O-Atom?"
+};
+const FG_RULE = {
+  Alkan: "Alkane haben nur C–C- und C–H-Einfachbindungen. Einen Molekülteil, der besondere Eigenschaften bewirkt, gibt es bei ihnen <b>nicht</b>.",
+  Alken: "Gesucht ist keine „…-Gruppe“, sondern die besondere <b>Bindung</b> zwischen zwei C-Atomen: „C=C-…bindung“.",
+  Alkin: "Gesucht ist keine „…-Gruppe“, sondern die besondere <b>Bindung</b> zwischen zwei C-Atomen: „C≡C-…bindung“.",
+  Alkohol: "Der Name der –OH-Gruppe setzt sich aus den Elementnamen zusammen: „<b>Hydr</b>“ (von Hydrogenium, H) + „<b>oxy</b>“ (von Oxygenium, O) + „-Gruppe“.",
+  Aldehyd: "Die funktionelle Gruppe heißt wie die Stoffklasse mit ihrem <b>Trivialnamen</b> (Einzahl) + „-Gruppe“.",
+  Keton: "Der Name der Gruppe kommt vom <b>Trivialnamen</b> der Stoffklasse (Ket-on) + „o“ + „-Gruppe“.",
+  Carbonsäure: "Der Name setzt sich zusammen aus „<b>Carb</b>“ (von Carboneum, C-Atom) + „<b>oxy</b>“ (von Oxygenium, O-Atome) + „-Gruppe“.",
+  Ester: "Die funktionelle Gruppe heißt wie die <b>Stoffklasse</b> (Einzahl) + „-Gruppe“."
+};
+// Levenshtein-Abstand für „fast richtig geschrieben“
+function dist(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+const CLASS_KEYS = Object.keys(NAME_ALLOWED);
+// gezielte Rückmeldung auf typische Fehler beim Namen der Stoffklasse
+function nameDiag(key, txt) {
+  const t = norm(txt); if (!t) return "";
+  const other = CLASS_KEYS.find(k => k !== key && NAME_OK[k].test(t));
+  if (other) return `„${esc(txt)}“ ist eine andere Stoffklasse – deren Stoffnamen enden auf <b>„${ENDING[other]}“</b>. Prüfe die Endungen der Stoffe in deiner Gruppe.`;
+  const sub = SUBSTANCES.find(x => norm(x.name) === t || (x.trivial && norm(x.trivial) === t));
+  if (sub) return `„${esc(txt)}“ ist der Name <b>eines einzelnen Stoffes</b>. Gesucht ist der Name für die ganze Gruppe (Mehrzahl).`;
+  const fgK = KEYS.find(k => FG_OK[k] && FG_OK[k].test(t) && /gruppe|bindung|kein/.test(t));
+  if (fgK) return "Das ist der Name einer <b>funktionellen Gruppe</b> – trage ihn ins zweite Feld ein. Hier ist der Name der <b>Stoffklasse</b> gesucht.";
+  const allowed = NAME_ALLOWED[key].concat(NAME_SINGULAR[key]).map(norm);
+  if (allowed.some(a => dist(a, t) <= 2) && t.length >= 4) return "Fast! Prüfe die <b>Schreibweise</b>.";
+  return "";
+}
+// typische Verwechslungen: „richtige Gruppe | eingegebene Gruppe“
+const CONFUSE = {
+  "Carbonsäure|Alkohol": "Richtig erkannt: Es gibt eine –OH-Gruppe. Aber am <b>selben C-Atom</b> sitzt noch ein doppelt gebundenes O-Atom – zusammen bilden sie eine eigene funktionelle Gruppe.",
+  "Carbonsäure|Keton": "Richtig erkannt: Es gibt ein doppelt gebundenes O-Atom. Aber am <b>selben C-Atom</b> sitzt zusätzlich eine –OH-Gruppe – zusammen bilden sie eine eigene funktionelle Gruppe.",
+  "Carbonsäure|Aldehyd": "Richtig erkannt: Es gibt ein doppelt gebundenes O-Atom. Aber am <b>selben C-Atom</b> sitzt zusätzlich eine –OH-Gruppe – zusammen bilden sie eine eigene funktionelle Gruppe.",
+  "Aldehyd|Keton": "Beide Gruppen haben ein C=O. Bei deinen Stoffen sitzt C=O aber <b>am Kettenende</b>, und am C-Atom hängt ein H-Atom.",
+  "Keton|Aldehyd": "Beide Gruppen haben ein C=O. Bei deinen Stoffen sitzt C=O aber <b>mitten in der Kette</b> – das C-Atom hat zwei C-Nachbarn.",
+  "Ester|Carbonsäure": "Ähnlich! Aber bei deinen Stoffen trägt das einfach gebundene O-Atom <b>kein H-Atom</b> – es verbindet zwei Kohlenstoffketten.",
+  "Ester|Alkohol": "Bei deinen Stoffen gibt es kein O-Atom mit H-Atom. Ein O-Atom verbindet hier <b>zwei Kohlenstoffketten</b>.",
+  "Alkohol|Carbonsäure": "Bei deinen Stoffen gibt es am C-Atom mit der –OH-Gruppe <b>kein</b> doppelt gebundenes O-Atom.",
+  "Alken|Alkin": "Zähle die Striche zwischen den beiden C-Atomen genau.",
+  "Alkin|Alken": "Zähle die Striche zwischen den beiden C-Atomen genau."
+};
+// gezielte Rückmeldung auf typische Fehler bei der funktionellen Gruppe
+function fgDiag(key, txt) {
+  const t = norm(txt); if (!t) return "";
+  if (CLASS_KEYS.some(k => NAME_OK[k].test(t))) return "Das ist der Name einer <b>Stoffklasse</b>. Gesucht ist der Name des <b>Molekülteils</b>, den alle Stoffe der Gruppe gemeinsam haben.";
+  if (/einfachbindung/.test(t)) return "Einfachbindungen haben <b>alle</b> organischen Stoffe – sie sind kein besonderes Merkmal.";
+  const other = KEYS.find(k => k !== key && FG_OK[k] && FG_OK[k].test(t));
+  if (other && CONFUSE[key + "|" + other]) return CONFUSE[key + "|" + other];
+  if (other && key === "Alkan") return "Prüfe, ob deine Stoffe überhaupt O-Atome oder Mehrfachbindungen haben.";
+  if (other) return `Die ${FG_SHOW[other] ? FG_SHOW[other][0][1] : "genannte Gruppe"} haben die <b>${NAME_SHOW[other] || PLURAL[other]}</b>: ${FEATURE[other]}. Vergleiche genau mit deinen Stoffen.`;
+  const right = norm(FG_SHOW[key][0][1]);
+  if (dist(right, t) <= 3 || dist(right.replace("gruppe", ""), t) <= 2) return "Fast! Prüfe die <b>Schreibweise</b>.";
+  return "";
+}
 function nameHint(key, n) {
-  const lv = Math.min(4, Math.max(1, n));
-  if (lv === 1) return "Der Name der Stoffklasse stimmt noch nicht. Vergleiche die Namen der Stoffe in dieser Gruppe – was haben sie gemeinsam?";
-  if (lv === 2) return key === "Halogenalkan"
-    ? "Der Stoff enthält Chlor, ein <b>Halogen</b>, und ist sonst wie ein Alkan aufgebaut."
-    : `Alle Stoffnamen dieser Gruppe enden auf <b>„${ENDING[key]}“</b>. Die Stoffklasse ist danach benannt.`;
-  if (lv === 3) return `Wähle aus: ${Object.values(NAME_SHOW).join(" · ")}`;
-  return `Lösung: <b>${NAME_SHOW[key]}</b>`;
+  const lv = Math.min(HINT_MAX, Math.max(1, n));
+  if (lv === 1) return stufe(1) + "Vergleiche die <b>Namen der Stoffe</b> in dieser Gruppe: Welcher Wortteil ist bei allen gleich?";
+  if (lv === 2) return stufe(2) + `Alle Stoffnamen dieser Gruppe enden auf <b>„${ENDING[key]}“</b>. Die Stoffklasse ist nach dieser Endung benannt.`;
+  if (lv === 3) return stufe(3) + NAME_RULE[key];
+  if (lv === 4) return stufe(4) + `Ergänze die fehlenden Buchstaben: <b class="gap">${gapName(key)}</b>`;
+  if (lv === 5) return stufe(5) + `Wähle aus: ${Object.values(NAME_SHOW).join(" · ")}`;
+  return stufe(6) + `Lösung: <b>${NAME_SHOW[key]}</b>`;
 }
 // andere Fachbegriffe für Aldehyd- und Keto-Gruppe: freundlicher Hinweis statt „falsch“
 const FG_OTHER = { Aldehyd: /formyl|carbonyl|cho|oxo/, Keton: /carbonyl|oxo/ };
 function fgHint(key, n, txt) {
   if (FG_OTHER[key] && FG_OTHER[key].test(norm(txt)))
     return `Benenne die Gruppe hier so: <b>${key === "Aldehyd" ? "Aldehyd-Gruppe" : "Keto-Gruppe"}</b>.`;
-  const lv = Math.min(4, Math.max(1, n));
-  if (lv === 1) return "Die funktionelle Gruppe stimmt noch nicht. Welches Strukturmerkmal haben alle Stoffe dieser Gruppe gemeinsam?";
-  if (lv === 2) return `Alle Stoffe dieser Gruppe haben ${FEATURE[key]}. Wie heißt dieses Merkmal?`;
-  if (lv === 3) return `Wähle aus: ${WORDBANK_FG}`;
-  return `Lösung: <b>${FGNAME[key]}</b>`;
+  const lv = Math.min(HINT_MAX, Math.max(1, n));
+  if (lv === 1) return stufe(1) + "Vergleiche die <b>Strukturformeln</b>: Welcher Molekülteil kommt bei allen Stoffen der Gruppe vor? " + FG_LOOK[key];
+  if (lv === 2) return stufe(2) + `Alle Stoffe dieser Gruppe haben ${FEATURE[key]}. Wie heißt dieses Merkmal?`;
+  if (lv === 3) return stufe(3) + FG_RULE[key];
+  if (lv === 4) return stufe(4) + `Ergänze die fehlenden Buchstaben: <b class="gap">${gapFg(key)}</b>`;
+  if (lv === 5) return stufe(5) + `Wähle aus: ${WORDBANK_FG}`;
+  return stufe(6) + `Lösung: <b>${FGNAME[key]}</b>`;
 }
 function labelHints(k, key, L) {
   if (!L || !(L.name || L.fg)) return [];
   const r = labelOk(L, key), t = (state.labTry || {})[k] || { name: 0, fg: 0 }, out = [];
   if (!L.name) out.push("Trage noch den Namen der Stoffklasse ein.");
-  else if (!r.name) out.push(nameHint(key, t.name));
+  else if (!r.name) { const d = nameDiag(key, L.name); if (d) out.push(d); out.push(nameHint(key, t.name)); }
   if (!L.fg) out.push("Gib noch den Namen der funktionellen Gruppe an.");
-  else if (!r.fg) out.push(fgHint(key, t.fg, L.fg));
+  else if (!r.fg) { const d = fgDiag(key, L.fg); if (d && !(FG_OTHER[key] && FG_OTHER[key].test(norm(L.fg)))) out.push(d); out.push(fgHint(key, t.fg, L.fg)); }
   return out;
 }
 
@@ -2259,6 +2361,13 @@ function formDialog(title, fields) {
       const inp = document.createElement(f.multi ? "textarea" : "input");
       inp.value = f.value || ""; inp.dataset.k = f.key; if (f.ph) inp.placeholder = f.ph;
       lab.appendChild(inp); box.appendChild(lab);
+      if (f.tip) {                                   // gestufte Hilfe direkt im Dialog
+        const row = document.createElement("div"); row.className = "tiprow";
+        const hb = document.createElement("div"); hb.className = "tipbox"; hb.innerHTML = f.hint || ""; hb.hidden = !f.hint;
+        const bt = document.createElement("button"); bt.type = "button"; bt.className = "tipbtn"; bt.textContent = "💡 Tipp";
+        bt.onclick = () => { const h = f.tip(inp.value); if (h) { hb.innerHTML = h; hb.hidden = false; } };
+        row.appendChild(bt); row.appendChild(hb); box.appendChild(row);
+      }
     });
     d.hidden = false;
     const close = v => { d.hidden = true; $("fdlgOk").onclick = $("fdlgCancel").onclick = null; resolve(v); };
@@ -2272,9 +2381,20 @@ $("labels").addEventListener("click", async e => {
   const lb = e.target.closest(".clab");
   if (!lb) return;
   const k = lb.dataset.k, L = (state.lab || {})[k] || {};
+  const key0 = keyOf(clusterMembers(k).find(i => i.type === "card")), r0 = labelOk(L, key0);
+  state.labTry = state.labTry || {};
+  const t0 = state.labTry[k] = state.labTry[k] || { name: 0, fg: 0 };
+  // Tipp-Knopf: nächste Hilfestufe (zählt wie ein Versuch)
+  const tip = which => () => {
+    if (which === "name" ? r0.name : r0.fg) return "✅ Das ist schon richtig.";
+    t0[which] = Math.min(HINT_MAX, t0[which] + 1); save();
+    return which === "name" ? nameHint(key0, t0.name) : fgHint(key0, t0.fg, "");
+  };
+  const cur = which => (which === "name" ? (L.name && !r0.name && t0.name) : (L.fg && !r0.fg && t0.fg))
+    ? (which === "name" ? nameHint(key0, t0.name) : fgHint(key0, t0.fg, L.fg)) : "";
   const v = await formDialog("Stoffklasse beschriften", [
-    { key: "name", label: "Name der Stoffklasse", value: L.name, ph: "z. B. …" },
-    { key: "fg", label: "Name der funktionellen Gruppe", value: L.fg, ph: "Wie heißt die funktionelle Gruppe?" }
+    { key: "name", label: "Name der Stoffklasse", value: L.name, ph: "z. B. …", tip: tip("name"), hint: cur("name") },
+    { key: "fg", label: "Name der funktionellen Gruppe", value: L.fg, ph: "Wie heißt die funktionelle Gruppe?", tip: tip("fg"), hint: cur("fg") }
   ]);
   if (!v) return;
   state.lab = state.lab || {};
@@ -2285,8 +2405,8 @@ $("labels").addEventListener("click", async e => {
   if (res.fg) state.lab[k].fg = fgShow(key, state.lab[k].fg);
   state.labTry = state.labTry || {};
   const t = state.labTry[k] = state.labTry[k] || { name: 0, fg: 0 };
-  if (state.lab[k].name && !res.name) t.name++;
-  if (state.lab[k].fg && !res.fg) t.fg++;
+  if (state.lab[k].name && !res.name) t.name = Math.min(HINT_MAX, t.name + 1);
+  if (state.lab[k].fg && !res.fg) t.fg = Math.min(HINT_MAX, t.fg + 1);
   if (res.all) toast(`✅ Richtig: ${NAME_SHOW[key]}!`);
   else if ((state.lab[k].name && !res.name) || (state.lab[k].fg && !res.fg)) toast("Noch nicht ganz – lies den Hinweis 💡 an der Beschriftung.");
   drawLinks(); save(); updateProgress();
