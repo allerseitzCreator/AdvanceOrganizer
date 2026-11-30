@@ -47,7 +47,7 @@ benachbarten C-Atome zur Markierung, bei der Aldehyd-Gruppe ein H-Atom am Carbon
 - **Ausrichten:** ordnet die fertigen Gruppen übersichtlich in drei Spalten an
 - **Als PDF herunterladen** (A4), sobald alles korrekt ist
 - Zurück-Button (auch Strg+Z), Zoom in 2-%-Schritten, Halbstrukturformel ein-/ausblendbar
-- Der Arbeitsstand wird automatisch im Browser gespeichert; zusätzlich Speichern/Laden als Datei
+- Bei jedem Aufruf über den Link beginnt die App von vorn; nur beim Neuladen der Seite (F5) bleibt der Arbeitsstand erhalten. Zum Weiterarbeiten an einem anderen Tag: „Als Datei speichern“ / „Datei laden“
 
 ## Übungsblatt „Stoffklassen und homologe Reihen“
 

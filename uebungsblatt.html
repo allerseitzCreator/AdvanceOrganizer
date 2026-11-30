@@ -159,6 +159,17 @@
 <script>
 (() => {
 "use strict";
+/* Bei jedem Aufruf über den Link beginnt das Blatt von vorn: Der Arbeitsstand liegt nur im
+   sessionStorage dieses Tabs und bleibt nur beim Neuladen (F5) bzw. Zurück/Vor erhalten.
+   Im Advance Organizer eingebettet (Rahmen „ao-uebungsblatt“) entscheidet die App darüber. */
+const STORE_AREA = (() => { try { return window.sessionStorage; } catch (_) { return null; } })();
+(() => {
+  if (window.name === "ao-uebungsblatt") return;
+  let nav = ""; try { nav = (performance.getEntriesByType("navigation")[0] || {}).type || ""; } catch (_) {}
+  if (nav !== "reload" && nav !== "back_forward") { try { STORE_AREA.clear(); } catch (_) {} }
+  try { ["strukturlegen-stoffklassen-v4", "strukturlegen-stoffklassen-ui", "advance-organizer-uebungsblatt-frei", "uebungsblatt-stoffklassen-v1"].forEach(k => localStorage.removeItem(k)); } catch (_) {}
+})();
+
 const chain = (n) => ({
   a: Array.from({ length: n }, (_, i) => ["C", i, 0]),
   b: Array.from({ length: n - 1 }, (_, i) => [i, i + 1, 1])
@@ -540,12 +551,12 @@ tab.querySelectorAll("td.gap").forEach(td => {
 /* ---------- Speichern im Browser ---------- */
 const STORE = "uebungsblatt-stoffklassen-v1";
 let saved = {}, quizDone = false;
-try { saved = JSON.parse(localStorage.getItem(STORE) || "{}"); } catch (_) { saved = {}; }
+try { saved = JSON.parse(STORE_AREA.getItem(STORE) || "{}"); } catch (_) { saved = {}; }
 quizDone = saved.quiz === true;
 function save() {
   const d = { v: {}, placed: gaps.filter(g => g.placed).map(g => g.id), quiz: quizDone };
   document.querySelectorAll("[data-save]").forEach(el => { if (el.value) d.v[el.dataset.save] = el.value; });
-  try { localStorage.setItem(STORE, JSON.stringify(d)); } catch (_) {}
+  try { STORE_AREA.setItem(STORE, JSON.stringify(d)); } catch (_) {}
 }
 document.querySelectorAll("[data-save]").forEach(el => { if (saved.v && saved.v[el.dataset.save]) el.value = saved.v[el.dataset.save]; });
 
@@ -838,7 +849,7 @@ update();
 const resetBtn = document.getElementById("reset");
 let resetArmed = null;
 function resetAll() {
-  try { localStorage.removeItem(STORE); } catch (_) {}
+  try { STORE_AREA.removeItem(STORE); } catch (_) {}
   document.querySelectorAll("[data-save], td.none input").forEach(el => { el.value = ""; });
   document.querySelectorAll("thead input.cls").forEach(inp => { paintCls(inp); inp.parentNode.classList.remove("ok", "bad"); });
   document.querySelectorAll("td.none .mir").forEach(m => { m.innerHTML = ""; });
