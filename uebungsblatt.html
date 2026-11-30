@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Übungsblatt: Stoffklassen der Organischen Chemie</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e2e8f0; color: #000;
+         font-family: Aptos, "Segoe UI", "Helvetica Neue", Inter, Arial, sans-serif; font-size: 13.3px; }
+  /* A4 quer, Ränder wie im Arbeitsblatt (ca. 2 cm links, 1 cm rechts) */
+  .sheet { width: 1123px; min-height: 794px; margin: 18px auto; background: #fff; padding: 12px 38px 10px 60px;
+           box-shadow: 0 4px 18px rgba(15,23,42,.15); }
+  .hdr { font-size: 14.7px; line-height: 1.35; margin-bottom: 10px; }
+  .hdr .r1, .hdr .r2 { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .hdr span:nth-child(2) { text-align: center; }
+  .hdr span:nth-child(3) { text-align: right; }
+  .hdr .r1 { border-bottom: 1px solid #000; padding-bottom: 2px; margin-bottom: 2px; }
+  h1 { font-size: 14.7px; font-weight: 700; margin: 0 0 4px; }
+  p { margin: 0 0 6px; line-height: 1.38; }
+  h2 { font-size: 14.7px; font-weight: 700; margin: 6px 0 2px; }
+  ol { margin: 0 0 8px; padding-left: 22px; line-height: 1.38; }
+  ol li::marker { font-weight: 700; }
+  .end { color: #dc2626; font-weight: 700; }
+  .cap { font-size: 12px; font-weight: 400; font-style: italic; margin: 4px 0 3px 0; text-align: right; min-height: 15px; }
+  body.complete .task { display: none; }
+  body.complete td { height: 56px; }
+  body.complete td .f { height: 38px; }
+  body.complete td .f svg { max-height: 38px; }
+  tbody th .rnf { font-size: 18px; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th, td { border: 1px solid #8a8a8a; }
+  thead th { background: #dbe5f1; font-weight: 700; font-size: 12.5px; padding: 3px 3px; height: 30px; }
+  thead input { width: 96%; font: inherit; font-weight: 700; text-align: center; border: none; border-bottom: 1px dotted #6b7280; background: transparent; padding: 2px 0; }
+  tbody th { background: #dbe5f1; width: 118px; padding: 3px; font-weight: 700; }
+  tbody th input.rn { font-size: 18px; padding: 2px 0; }
+  tbody th input.rn::placeholder { font-size: 13px; font-weight: 400; color: #9aa5b5; }
+  thead input.c1 { font-size: 11.5px; }
+  thead input.c1::placeholder { font-weight: 400; color: #9aa5b5; }
+  input.c1.ok { border-bottom: 2px solid #16a34a; background: #f0fdf4; }
+  input.c1.bad { border-bottom: 2px solid #dc2626; background: #fef2f2; }
+  tbody th input, tbody th textarea { width: 96%; font: inherit; font-weight: 700; text-align: center; border: none; border-bottom: 1px dotted #6b7280; background: transparent; }
+  input::placeholder { color: #9aa5b5; font-weight: 400; }
+  td { height: 60px; padding: 1px 3px; text-align: center; vertical-align: middle; }
+  td .f { height: 41px; display: flex; align-items: center; justify-content: center; }
+  td .f svg { max-width: 100%; max-height: 41px; height: auto; }
+  td .f svg .hl { display: none; }
+  td .n { font-size: 12.5px; font-weight: 700; line-height: 1.15; }
+  .stem { color: #000; }
+  td.none { background: repeating-linear-gradient(135deg, #fff 0 7px, #eef0f3 7px 14px); }
+  /* Schraffur und Hinweis erst, wenn alle Namen richtig eingetragen sind */
+  body:not(.phase2) td.none { background: #fff; }
+  body:not(.phase2) td.none .dash { display: none; }
+  body.phase2 td.none .decoy { display: none; }
+  body:not(.phase2) #noneHint { visibility: hidden; }
+  /* Namensfeld mit automatischer Farbcodierung: Eingabe unsichtbar, darunter farbiger Spiegeltext */
+  .nmbox { position: relative; width: 92%; margin: 2px auto 0; border-bottom: 1px dotted #6b7280; }
+  .nmbox .mir, .nmbox input { font: inherit; font-size: 12.5px; font-weight: 700; text-align: center; padding: 1px 2px; letter-spacing: normal; }
+  .nmbox .mir { position: absolute; inset: 0; pointer-events: none; white-space: pre; overflow: hidden; }
+  .nmbox input { position: relative; width: 100%; border: none; background: transparent; color: transparent; caret-color: #000; margin: 0; }
+  .nmbox input::placeholder { color: #9aa5b5; font-weight: 400; }
+  .nmbox.ok { border-bottom: 2px solid #16a34a; background: #f0fdf4; }
+  .nmbox.bad { border-bottom: 2px solid #dc2626; background: #fef2f2; }
+  .hbox { position: relative; width: 96%; margin: 0 auto; border-bottom: 1px dotted #6b7280; }
+  .hbox .mir, .hbox input { font: inherit; font-weight: 700; text-align: center; padding: 2px 0; letter-spacing: normal; }
+  .hbox .mir { position: absolute; inset: 0; pointer-events: none; white-space: pre; overflow: hidden; }
+  thead .hbox input { position: relative; display: block; width: 100%; border: none; background: transparent; color: transparent; caret-color: #000; margin: 0; }
+  .hbox input::placeholder { color: #9aa5b5; font-weight: 400; }
+  .hbox.ok { border-bottom: 2px solid #16a34a; background: #f0fdf4; }
+  .hbox.bad { border-bottom: 2px solid #dc2626; background: #fef2f2; }
+  #palette[hidden] { display: none !important; }
+  td.gap .f:empty, td.none .f.decoy { height: 8px; }
+  body.phase2 td.gap:not(.placed) .f { height: 41px; box-sizing: border-box; border: 1.5px dashed #94a3b8; border-radius: 6px; margin: 0 3px; }
+  @media print { body.phase2 td.gap:not(.placed) .f { border-color: transparent; } }
+  td.gap.hover .f { background: #dbeafe; border-color: #2563eb !important; }
+  td.gap.good .f { background: #dcfce7; }
+  td.gap.wrong .f { background: #fee2e2; border-color: #dc2626 !important; }
+  /* Statusleiste, Hinweis und Formel-Auswahl (nur am Bildschirm) */
+  #reset { position: fixed; top: 7px; right: 12px; z-index: 60; font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 8px;
+           border: 1px solid #94a3b8; background: #334155; color: #fff; cursor: pointer; }
+  #reset:hover { background: #475569; }
+  #reset.armed { background: #b91c1c; border-color: #fecaca; }
+  @media print { #reset { display: none !important; } }
+  #status { position: sticky; top: 0; z-index: 50; background: #1e293b; color: #fff; padding: 9px 16px; font-size: 14px; text-align: center; }
+  #status .hint { display: block; font-size: 12px; color: #cbd5e1; margin-top: 2px; }
+  #status.done { background: #15803d; }
+  body.quiz td.none { background: #fecaca !important; box-shadow: inset 0 0 0 2px #dc2626; }
+  body.quiz td.none input::placeholder { color: transparent; }
+  body.quiz td.none .nmbox { border-bottom-color: transparent; }
+  body.quiz td.none.focus { background: #f87171 !important; box-shadow: inset 0 0 0 3px #991b1b; }
+  #quiz { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 70; width: min(560px, calc(100% - 24px));
+          background: #fff; border: 2px solid #dc2626; border-radius: 14px; box-shadow: 0 14px 40px rgba(15,23,42,.3); padding: 14px 16px 12px; font-size: 15px; }
+  #quiz h3 { margin: 0 0 6px; font-size: 16px; color: #991b1b; }
+  #quiz p { margin: 0 0 8px; line-height: 1.4; }
+  #quiz .opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+  #quiz button { touch-action: manipulation; -webkit-tap-highlight-color: rgba(22,163,74,.2); -webkit-user-select: none; user-select: none; }
+  #quiz .opts button, #quiz .go { font: inherit; font-weight: 700; min-width: 54px; padding: 7px 14px; border-radius: 9px; border: 1.5px solid #94a3b8; background: #f8fafc; cursor: pointer; }
+  #quiz .opts button.no { border-color: #dc2626; background: #fef2f2; color: #991b1b; }
+  #quiz .opts button.yes { border-color: #16a34a; background: #dcfce7; color: #166534; }
+  #quiz .fb { min-height: 1.2em; font-size: 14px; }
+  #quiz .fb.no { color: #991b1b; } #quiz .fb.yes { color: #166534; }
+  #quiz .go { background: #16a34a; border-color: #15803d; color: #fff; float: right; }
+  #quiz .step { font-size: 12px; color: #64748b; float: right; }
+  @media print { #quiz { display: none !important; } }
+  #pdfBtn { font: inherit; font-weight: 700; margin-left: 14px; padding: 6px 14px; border-radius: 9px; border: 1.5px solid #bbf7d0;
+            background: #fff; color: #166534; cursor: pointer; touch-action: manipulation; }
+  #pdfBtn.busy { opacity: .6; cursor: progress; }
+  #pdfLink { position: sticky; top: 52px; z-index: 49; margin: 8px auto 0; width: fit-content; max-width: calc(100% - 24px); background: #f0fdf4;
+             border: 1px solid #86efac; border-radius: 10px; padding: 8px 14px; font-size: 14px; }
+  @media print { #pdfLink { display: none !important; } }
+  /* beim Erzeugen der PDF-Datei wie beim Drucken: keine grünen/roten Hinterlegungen */
+  body.exporting .nmbox.ok, body.exporting .nmbox.bad, body.exporting .hbox.ok, body.exporting .hbox.bad,
+  body.exporting input.c1.ok, body.exporting input.c1.bad { background: none; border-bottom: 1px dotted #6b7280; }
+  /* fertig ausgefüllt: alle Felder wie die vorgegebenen Beispiele – ohne grüne Hinterlegung und ohne Linie */
+  body.complete .nmbox, body.complete .hbox, body.complete input.c1 { background: none !important; border-bottom-color: transparent !important; }
+  body.exporting td.gap .f { background: none !important; }
+  #note { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 60; background: #fff7ed; border: 1px solid #fdba74;
+          color: #9a3412; padding: 8px 14px; border-radius: 10px; font-size: 13.5px; box-shadow: 0 6px 20px rgba(15,23,42,.18); }
+  #palette { position: sticky; bottom: 0; z-index: 40; background: #f8fafc; border-top: 2px solid #94a3b8; padding: 8px 12px 10px; }
+  #palette h3 { margin: 0 0 6px; font-size: 14px; }
+  #palList { display: flex; flex-wrap: wrap; gap: 8px; max-height: 190px; overflow-y: auto; }
+  .tile { background: #fff; border: 1.5px solid #94a3b8; border-radius: 8px; padding: 4px 6px; min-width: 70px; height: 56px;
+          display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; user-select: none; }
+  .tile svg { max-height: 48px; height: auto; pointer-events: none; }
+  .tile svg .hl { display: none; }
+  body.phase2 td.gap .nmbox input { pointer-events: none; }
+  body.phase2 td.gap:not(.placed) { cursor: pointer; -webkit-tap-highlight-color: rgba(37,99,235,.15); }
+  body.phase2.picking td.gap:not(.placed) { outline: 2px dashed #93c5fd; outline-offset: -3px; }
+  .tile.sel { border-color: #2563eb; box-shadow: 0 0 0 3px #bfdbfe; }
+  .tile.dragging { opacity: .35; }
+  .tile.ghost { position: fixed; z-index: 100; pointer-events: none; box-shadow: 0 10px 24px rgba(15,23,42,.25); cursor: grabbing; }
+  @media print { #status, #note, #palette { display: none !important; } .nmbox.ok, .nmbox.bad, .hbox.ok, .hbox.bad, input.c1.ok, input.c1.bad { background: none; border-bottom: 1px dotted #6b7280; } }
+  @media print { body { background: #fff; } .sheet { margin: 0; box-shadow: none; } @page { size: A4 landscape; margin: 0; } }
+</style>
+</head>
+<body>
+<div id="status"></div>
+<div id="pdfLink" hidden></div>
+<button id="reset" type="button" title="Alle Eingaben löschen und das Blatt neu beginnen">↺ Neu beginnen</button>
+<div id="note" hidden></div>
+<div class="sheet">
+  <div class="hdr">
+    <div class="r1"><span>Chemie Klasse 10</span><span>Organische Chemie</span><span>Stz</span></div>
+    <div class="r2"><span>Aufgaben:</span><span>Stoffklassen und homologe Reihen</span><span></span></div>
+  </div>
+  <h1>Homologe Reihen – vom kleinsten Molekül zur langen Kohlenstoffkette</h1>
+  <p>Im Advance Organizer hast du die Stoffe nach ihrer funktionellen Gruppe sortiert. Innerhalb einer Stoffklasse unterscheiden sich die Stoffe
+     nur in der Länge der Kohlenstoffkette. Ordnet man sie nach der Anzahl der C-Atome, erhält man eine <b>homologe Reihe</b>.</p>
+  <h2 class="task">Aufgabe 1: Vervollständige die Tabelle</h2>
+  <ol class="task">
+    <li>Trage in die Kopfzeile die <b>Namen der Stoffklassen</b> ein.</li>
+    <li>Überlege dir, welche Gemeinsamkeiten die Moleküle einer Zeile haben und trage diese in die erste Spalte ein.</li>
+    <li>Ergänze die Namen der fehlenden Felder.</li>
+  </ol>
+  <div class="cap"><span id="noneHint">Schraffiertes Feld: Dieses Molekül gibt es nicht.</span></div>
+  <table id="tab"></table>
+</div>
+<div id="palette" hidden><h3>Strukturformeln – ziehe jede Formel in das passende Feld (oder antippen und dann das Feld antippen)</h3><div id="palList"></div></div>
+<script>
+(() => {
+"use strict";
+const chain = (n) => ({
+  a: Array.from({ length: n }, (_, i) => ["C", i, 0]),
+  b: Array.from({ length: n - 1 }, (_, i) => [i, i + 1, 1])
+});
+const ext = (base, atoms, bonds) => ({ a: base.a.concat(atoms), b: base.b.concat(bonds) });
+
+const R = (k) => [Math.round(Math.cos(k * Math.PI / 3) * 1000) / 1000, Math.round(Math.sin(k * Math.PI / 3) * 1000) / 1000];
+
+
+const SUBSTANCES = [
+  { id: "methan", name: "Methan", trivial: "", formula: "CH4", life: "🐄 Kuh / Biogas", cls: "Alkan",
+    mol: { a: [["C", 0, 0]], b: [] } },
+  { id: "ethanol", name: "Ethanol", trivial: "", formula: "CH3–CH2–OH", life: "🍸 Spirituosen", cls: "Alkohol",
+    mol: { a: [["C", 0, 0], ["C", 1, 0], ["O", 2, 0]], b: [[0, 1, 1], [1, 2, 1]] } },
+  { id: "propanon", name: "Propanon", trivial: "Aceton", formula: "CH3–CO–CH3", life: "💅 Nagellackentferner", cls: "Keton",
+    mol: ext(chain(3), [["O", 1, -1]], [[1, 3, 2]]) },
+  { id: "methanal", name: "Methanal", trivial: "Formaldehyd", formula: "H–CHO", life: "🧴 Desinfektion / Konservierung", cls: "Aldehyd",
+    mol: { a: [["C", 0, 0], ["O", 1, 0]], b: [[0, 1, 2]] } },
+  { id: "ethansaeure", name: "Ethansäure", trivial: "Essigsäure", formula: "CH3–COOH", life: "@vinegar Essig", cls: "Carbonsäure",
+    mol: ext(chain(2), [["O", 1, -1], ["O", 2, 0]], [[1, 2, 2], [1, 3, 1]]) },
+  { id: "ethen", name: "Ethen", trivial: "", formula: "CH2=CH2", life: "🍌 Reifegas für Bananen", cls: "Alken",
+    mol: { a: [["C", 0, 0], ["C", 1, 0]], b: [[0, 1, 2]] } },
+  { id: "ethin", name: "Ethin", trivial: "", formula: "HC≡CH", life: "@welding Schweißen", cls: "Alkin",
+    mol: { a: [["C", 0, 0], ["C", 1, 0]], b: [[0, 1, 3]] } },
+  { id: "essigester", name: "Ethansäureethylester", trivial: "", formula: "CH3–COO–CH2–CH3", life: "@glue Lösungsmittel im Klebstoff", cls: "Ester",
+    mol: { a: [["C", 0, 0], ["C", 1, 0], ["O", 1, -1], ["O", 2, 0], ["C", 3, 0], ["C", 4, 0]],
+           b: [[0, 1, 1], [1, 2, 2], [1, 3, 1], [3, 4, 1], [4, 5, 1]] } },
+  { id: "oktan", name: "Oktan", trivial: "", formula: "CH3–(CH2)6–CH3", life: "⛽ Benzin", cls: "Alkan",
+    mol: chain(8) },
+  { id: "butansaeure", name: "Butansäure", trivial: "Buttersäure", formula: "CH3–CH2–CH2–COOH", life: "🧈 ranzige Butter", cls: "Carbonsäure",
+    mol: ext(chain(4), [["O", 3, -1], ["O", 4, 0]], [[3, 4, 2], [3, 5, 1]]) },
+  { id: "butanal", name: "Butanal", trivial: "", formula: "CH3–CH2–CH2–CHO", life: "🛞 Gummiherstellung", cls: "Aldehyd",
+    mol: ext(chain(4), [["O", 3, -1]], [[3, 4, 2]]) },
+  { id: "butanon", name: "Butanon", trivial: "", formula: "CH3–CO–CH2–CH3", life: "🥫 Lösungsmittel / Kleber", cls: "Keton",
+    mol: ext(chain(4), [["O", 1, -1]], [[1, 4, 2]]) },
+  { id: "butylester", name: "Butansäureethylester", trivial: "", formula: "CH3–CH2–CH2–COO–CH2–CH3", life: "🍍 Ananasaroma", cls: "Ester",
+    mol: ext(chain(4), [["O", 3, -1], ["O", 4, 0], ["C", 5, 0], ["C", 6, 0]], [[3, 4, 2], [3, 5, 1], [5, 6, 1], [6, 7, 1]]) },
+  { id: "propen", name: "Propen", trivial: "", formula: "CH2=CH–CH3", life: "@rubberduck Kunststoff (Polypropylen)", cls: "Alken",
+    mol: { a: chain(3).a, b: [[0, 1, 2], [1, 2, 1]] } },
+  { id: "propin", name: "Propin", trivial: "", formula: "HC≡C–CH3", life: "@cutter Schneidbrenner", cls: "Alkin",
+    mol: { a: chain(3).a, b: [[0, 1, 3], [1, 2, 1]] } },
+  { id: "butan", name: "Butan", trivial: "", formula: "CH3–CH2–CH2–CH3", life: "@gas Campinggas", cls: "Alkan",
+    mol: chain(4) },
+  { id: "propansaeure", name: "Propansäure", trivial: "", formula: "CH3–CH2–COOH", life: "🍞 Konservierungsstoff", cls: "Carbonsäure",
+    mol: ext(chain(3), [["O", 2, -1], ["O", 3, 0]], [[2, 3, 2], [2, 4, 1]]) },
+  { id: "methanol", name: "Methanol", trivial: "", formula: "CH3–OH", life: "☠️ giftig (Gefahrensymbole)", cls: "Alkohol",
+    mol: { a: [["C", 0, 0], ["O", 1, 0]], b: [[0, 1, 1]] } },
+  { id: "ethanal", name: "Ethanal", trivial: "Acetaldehyd", formula: "CH3–CHO", life: "@torso Alkoholabbau", cls: "Aldehyd",
+    mol: ext(chain(2), [["O", 1, -1]], [[1, 2, 2]]) },
+  { id: "methansaeure", name: "Methansäure", trivial: "Ameisensäure", formula: "H–COOH", life: "🐜 Ameisengift", cls: "Carbonsäure",
+    mol: { a: [["H", -1, 0], ["C", 0, 0], ["O", 0, -1], ["O", 1, 0]], b: [[0, 1, 1], [1, 2, 2], [1, 3, 1]] } },
+  { id: "propan2ol", name: "Propan-2-ol", trivial: "", formula: "CH3–CH(OH)–CH3", life: "🧽 Glasreiniger", cls: "Alkohol",
+    mol: ext(chain(3), [["O", 1, 1]], [[1, 3, 1]]) }
+];
+function molSVG(mol, red = new Set()) {
+  const U = 42;                         // Bindungslänge in px
+  const FS = 18;                        // Schriftgröße der Elementsymbole
+  const LP = { O: 2, Cl: 3 };           // nichtbindende Elektronenpaare
+  const VAL = { C: 4, O: 2, Cl: 1 };
+  const atoms = mol.a.map(([el, x, y, f]) => ({ el, x, y, ring: f === "ring" }));
+  const bonds = mol.b.map(([i, j, o, r]) => ({ i, j, o: o || 1, r: r === "r" }));
+  const key = (x, y) => Math.round(x * 100) + "," + Math.round(y * 100);
+  const occ = new Set(atoms.map(a => key(a.x, a.y)));
+  const D = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  const DIAG = [[-0.75, -0.75], [0.75, -0.75], [-0.75, 0.75], [0.75, 0.75]];
+  const heavy = atoms.length;
+
+  for (let k = 0; k < heavy; k++) {
+    const a = atoms[k];
+    if (a.ring || !VAL[a.el]) continue;
+    const mine = bonds.filter(b => b.i === k || b.j === k);
+    let n = VAL[a.el] - mine.reduce((s, b) => s + b.o, 0);
+    if (n <= 0) continue;
+    const vecs = mine.map(b => {
+      const o = atoms[b.i === k ? b.j : b.i];
+      const dx = o.x - a.x, dy = o.y - a.y, l = Math.hypot(dx, dy);
+      return [dx / l, dy / l];
+    });
+    let opp = null;
+    if (vecs.length) {
+      opp = Object.keys(D).find(d => D[d][0] * -vecs[0][0] + D[d][1] * -vecs[0][1] > 0.9) || null;
+    }
+    const triple = mine.some(b => b.o === 3);
+    const order = (a.el !== "C" || triple)
+      ? [opp, "up", "down", "left", "right"]
+      : ["up", "down", opp, "left", "right"];
+    const tryPlace = (dx, dy) => {
+      if (n <= 0) return;
+      if (vecs.some(v => v[0] * dx + v[1] * dy > 0.9 * Math.hypot(dx, dy))) return;
+      const kk = key(a.x + dx, a.y + dy);
+      if (occ.has(kk)) return;
+      occ.add(kk);
+      atoms.push({ el: "H", x: a.x + dx, y: a.y + dy });
+      bonds.push({ i: k, j: atoms.length - 1, o: 1 });
+      n--;
+    };
+    order.forEach(d => d && tryPlace(D[d][0], D[d][1]));
+    DIAG.forEach(([dx, dy]) => tryPlace(dx, dy));
+  }
+
+  /* nichtbindende Elektronenpaare (als Striche) an O und Cl */
+  const pairs = [];
+  const rot = ([x, y], deg) => { const r = deg * Math.PI / 180; return [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)]; };
+  for (let k = 0; k < atoms.length; k++) {
+    const a = atoms[k], n = LP[a.el];
+    if (!n) continue;
+    const vecs = bonds.filter(b => b.i === k || b.j === k).map(b => {
+      const o = atoms[b.i === k ? b.j : b.i];
+      const dx = o.x - a.x, dy = o.y - a.y, l = Math.hypot(dx, dy);
+      return [dx / l, dy / l];
+    });
+    let dirs = [];
+    if (vecs.length === 1) {
+      const opp = [-vecs[0][0], -vecs[0][1]];
+      dirs = n === 2 ? [rot(opp, -60), rot(opp, 60)] : [opp, rot(opp, -90), rot(opp, 90)];
+    } else if (vecs.length === 2 && vecs[0][0] * vecs[1][0] + vecs[0][1] * vecs[1][1] < -0.9) {
+      dirs = [rot(vecs[0], 90), rot(vecs[0], -90)];
+    } else {
+      dirs = Object.values(D).filter(d => !vecs.some(v => v[0] * d[0] + v[1] * d[1] > 0.7));
+    }
+    dirs.slice(0, n).forEach(d => pairs.push({ a, d }));
+  }
+
+  const xs = atoms.map(a => a.x), ys = atoms.map(a => a.y);
+  const pad = 0.62;
+  const minX = Math.min(...xs) - pad, minY = Math.min(...ys) - pad;
+  const W = (Math.max(...xs) + pad - minX) * U, H = (Math.max(...ys) + pad - minY) * U;
+  const P = a => [(a.x - minX) * U, (a.y - minY) * U];
+  // Freiraum um ein Elementsymbol als Ellipse (halbe Breite / halbe Höhe + Abstand)
+  const RX = { C: 12, H: 12, O: 12.5, Cl: 16 }, RY = 11.5;
+  const rad = (a, ux, uy) => {
+    if (a.ring) return 0;
+    const rx = RX[a.el] || 12;
+    return 1 / Math.sqrt((ux / rx) ** 2 + (uy / RY) ** 2);
+  };
+  const f = v => v.toFixed(1);
+  let out = "";
+  // tatsächlich gezeichnete Ausdehnung (für einen eng anliegenden Bildausschnitt)
+  const E = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  const ext = (x, y) => { E.x0 = Math.min(E.x0, x); E.y0 = Math.min(E.y0, y); E.x1 = Math.max(E.x1, x); E.y1 = Math.max(E.y1, y); };
+
+  bonds.forEach(b => {
+    const A = atoms[b.i], B = atoms[b.j];
+    let [x1, y1] = P(A), [x2, y2] = P(B);
+    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+    const rA = rad(A, ux, uy), rB = rad(B, ux, uy);
+    x1 += ux * rA; y1 += uy * rA; x2 -= ux * rB; y2 -= uy * rB;
+    const nx = -uy, ny = ux;
+    const RED = red.has(b.i) && red.has(b.j) ? ' stroke="#dc2626"' : "";
+    const line = (o, s = 0) => {
+      const sx = ux * s, sy = uy * s;
+      ext(x1 + nx * o + sx, y1 + ny * o + sy); ext(x2 + nx * o - sx, y2 + ny * o - sy);
+      out += `<line x1="${f(x1 + nx * o + sx)}" y1="${f(y1 + ny * o + sy)}" x2="${f(x2 + nx * o - sx)}" y2="${f(y2 + ny * o - sy)}"${RED}/>`;
+    };
+    if (b.o === 1) line(0);
+    else if (b.o === 2 && b.r) {
+      line(0);
+      const [cx, cy] = [(mol.rc[0] - minX) * U, (mol.rc[1] - minY) * U];
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      const side = ((cx - mx) * nx + (cy - my) * ny) > 0 ? 6 : -6;
+      line(side, L * 0.16);
+    } else if (b.o === 2) { line(-3.2); line(3.2); }
+    else { line(0); line(-4.8); line(4.8); }
+  });
+
+  pairs.forEach(({ a, d }) => {
+    const [x, y] = P(a);
+    const dist = rad(a, d[0], d[1]) + 2.5;
+    const cx = x + d[0] * dist, cy = y + d[1] * dist, hx = -d[1] * 6, hy = d[0] * 6;
+    ext(cx - hx, cy - hy); ext(cx + hx, cy + hy);
+    out += `<line x1="${f(cx - hx)}" y1="${f(cy - hy)}" x2="${f(cx + hx)}" y2="${f(cy + hy)}"${red.has(atoms.indexOf(a)) ? ' stroke="#dc2626"' : ""}/>`;
+  });
+
+  atoms.forEach(a => {
+    if (a.ring) return;
+    const [x, y] = P(a);
+    const hw = a.el === "Cl" ? 10 : 7;
+    ext(x - hw, y - 7); ext(x + hw, y + 7);
+    out += `<text x="${f(x)}" y="${f(y + FS * 0.358)}"${red.has(atoms.indexOf(a)) ? ' fill="#dc2626"' : ""}>${a.el}</text>`;   // Großbuchstabe exakt mittig
+  });
+
+  // Markier-Ebene (unter der Formel): Kreis je Atom, breite Linie je Bindung
+  let hl = "";
+  bonds.forEach(b => {
+    const [x1, y1] = P(atoms[b.i]), [x2, y2] = P(atoms[b.j]);
+    hl += `<line class="hb" data-i="${b.i}" data-j="${b.j}" x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`;
+  });
+  // freie Elektronenpaare gehören zum jeweiligen Atom und werden mit ihm markiert
+  pairs.forEach(({ a, d }) => {
+    const k = atoms.indexOf(a), [x, y] = P(a);
+    const dist = rad(a, d[0], d[1]) + 2.5;
+    const cx = x + d[0] * dist, cy = y + d[1] * dist, hx = -d[1] * 6, hy = d[0] * 6;
+    hl += `<line class="hp" data-a="${k}" x1="${f(cx - hx)}" y1="${f(cy - hy)}" x2="${f(cx + hx)}" y2="${f(cy + hy)}"/>`;
+  });
+  atoms.forEach((a, k) => {
+    if (a.ring) return;
+    const [x, y] = P(a);
+    hl += `<circle class="ha" data-a="${k}" cx="${f(x)}" cy="${f(y)}" r="${a.el === "Cl" ? 15 : 13}"/>`;
+  });
+  mol.atoms = atoms; mol.bondList = bonds; mol.pos = atoms.map(P);
+
+  const SC = 0.72;                       // Anzeigegröße der Formeln (verkleinert)
+  const M = 6;                          // Rand, damit die gelbe Markierung nicht abgeschnitten wird
+  const vx = E.x0 - M, vy = E.y0 - M, vw = E.x1 - E.x0 + 2 * M, vh = E.y1 - E.y0 + 2 * M;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(vx)} ${f(vy)} ${f(vw)} ${f(vh)}" width="${f(vw * SC)}" height="${f(vh * SC)}" role="img">` +
+    `<g class="hl">${hl}</g>` +
+    `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round">` + out.replace(/<text[^>]*>[^<]*<\/text>/g, "") + `</g>` +
+    `<g fill="currentColor" font-size="${FS}" font-family="Arial, Helvetica, sans-serif" text-anchor="middle">` +
+    (out.match(/<text[^>]*>[^<]*<\/text>/g) || []).join("") + `</g></svg>`;
+}
+
+function fgSets(m, key) {
+  const A = m.atoms, B = m.bondList, req = new Set(), opt = new Set();
+  const nb = k => B.filter(b => b.i === k || b.j === k).map(b => ({ k: b.i === k ? b.j : b.i, o: b.o }));
+  const isEl = (k, el) => A[k].el === el;
+  A.forEach((a, k) => {
+    if (a.ring) return;
+    const n = nb(k);
+    if (a.el === "C") {
+      const dO = n.find(x => isEl(x.k, "O") && x.o === 2);
+      const sO = n.filter(x => isEl(x.k, "O") && x.o === 1);
+      const Hs = n.filter(x => isEl(x.k, "H"));
+      const Cs = n.filter(x => isEl(x.k, "C"));
+      if (!dO) return;
+      if (key === "Carbonsäure") {
+        const oh = sO.find(x => nb(x.k).some(y => isEl(y.k, "H")));
+        if (oh) { req.add(k).add(dO.k).add(oh.k); nb(oh.k).forEach(y => { if (isEl(y.k, "H")) req.add(y.k); }); }
+      } else if (key === "Aldehyd" && Hs.length) {
+        req.add(k).add(dO.k); Hs.forEach(h => opt.add(h.k));
+      } else if (key === "Keton" && Cs.length === 2) {
+        req.add(k).add(dO.k); Cs.forEach(c => opt.add(c.k));
+      } else if (key === "Ester" && sO.length) {
+        // Ester-Gruppe: nur das C-Atom und die beiden O-Atome (–COO–), keine weiteren Atome
+        req.add(k).add(dO.k);
+        sO.forEach(o => req.add(o.k));
+      }
+    } else if (a.el === "O" && key === "Alkohol") {
+      const h = n.find(x => isEl(x.k, "H"));
+      if (h) { req.add(k).add(h.k); n.forEach(x => { if (isEl(x.k, "C")) opt.add(x.k); }); }
+    } else if (a.el === "Cl" && key === "Halogenalkan") {
+      req.add(k); n.forEach(x => opt.add(x.k));
+    }
+  });
+  if (key === "Alken" || key === "Alkin") {
+    const o = key === "Alken" ? 2 : 3;
+    B.forEach(b => { if (b.o === o && isEl(b.i, "C") && isEl(b.j, "C") && !A[b.i].ring) { req.add(b.i).add(b.j); } });
+  }
+  return { req, opt };
+}
+
+const BY = Object.fromEntries(SUBSTANCES.map(s => [s.id, s]));
+const COLS = [
+  { key: "Alkan", end: "an", names: ["Alkane", "Alkan"] },
+  { key: "Alken", end: "en", names: ["Alkene", "Alken"] },
+  { key: "Alkin", end: "in", names: ["Alkine", "Alkin"] },
+  { key: "Alkohol", end: "ol", names: ["Alkanole", "Alkohole", "Alkanol", "Alkohol"] },
+  { key: "Keton", end: "on", names: ["Alkanone", "Ketone", "Alkanon", "Keton"] },
+  { key: "Aldehyd", end: "al", names: ["Alkanale", "Aldehyde", "Alkanal", "Aldehyd"] },
+  { key: "Carbonsäure", end: "säure", names: ["Alkansäuren", "Carbonsäuren", "Alkansäure", "Carbonsäure"] }
+];
+// Stoffe aus dem Advance Organizer: Spalte → Anzahl C-Atome → Stoff
+// vorgegebene Beispiele: Spalte → Anzahl C-Atome (in jeder Zeile mindestens eines)
+const FILL = {
+  Alkan: [1, 4],
+  Alken: [2, 3, 5],
+  Alkin: [2, 3],
+  Alkohol: [1, 2, 3, 8],
+  Keton: [3, 4, 7],
+  Aldehyd: [1, 2, 4],
+  "Carbonsäure": [1, 2, 3, 4, 6]
+};
+// gibt es nicht: Alken/Alkin mit 1 C-Atom, Alkanon mit 1 oder 2 C-Atomen
+const NONE = { Alken: [1], Alkin: [1], Keton: [1, 2] };
+
+const STEM = { 1: "meth", 2: "eth", 3: "prop", 4: "but", 5: "pent", 6: "hex", 7: "hept", 8: "(?:oct|okt)" };
+const norm = t => String(t || "").toLowerCase().replace(/ae/g, "ä").replace(/oe/g, "ö").replace(/ue/g, "ü").replace(/[\s_]/g, "");
+// Stellung der funktionellen Gruppe in den Molekülen dieser Tabelle (unverzweigt)
+const POS = { Alken: 1, Alkin: 1, Alkohol: 1, Keton: 2 };
+// ab welcher Kettenlänge die Stellung im Namen steht (IUPAC 2013): Prop-1-en, Prop-1-in, Propan-1-ol, Propan-2-on
+// (Methanol, Ethanol, Ethen, Ethin ohne Zahl; Alkanale und Alkansäuren nie, die Gruppe ist immer am C-Atom 1)
+const POS_FROM = { Alken: 3, Alkin: 3, Alkohol: 3, Keton: 3 };
+// erlaubte Namen: mit oder ohne Positionsangabe (z. B. „Hexanol“, „Hexan-1-ol“, „1-Hexanol“) – aber nur die richtige Stellung
+function nameRegex(key, n, anyPos) {
+  const s = STEM[n], d = anyPos ? "\\d+" : (POS[key] || 1), L = `(?:-${d}-)?`, P = `(?:${d}-)?`;
+  switch (key) {
+    case "Alkan": return new RegExp(`^${s}an$`);
+    case "Alken": return new RegExp(`^${P}${s}${L}en$`);
+    case "Alkin": return new RegExp(`^${P}${s}${L}in$`);
+    case "Alkohol": return new RegExp(`^${P}${s}an${L}ol$`);
+    case "Keton": return new RegExp(`^${P}${s}an${L}on$`);
+    case "Aldehyd": return new RegExp(`^${P}${s}anal$`);
+    default: return new RegExp(`^${s}ansäure$`);
+  }
+}
+// Name, wie er im Blatt erscheint – immer mit Stellung der funktionellen Gruppe, wenn diese nötig ist
+function canonical(key, n, typed) {
+  const st = n === 8 && /oct/i.test(typed || "") ? "Oct" : { 1: "Meth", 2: "Eth", 3: "Prop", 4: "But", 5: "Pent", 6: "Hex", 7: "Hept", 8: "Okt", 9: "Non", 10: "Dec" }[n];
+  const L = POS[key] && n >= POS_FROM[key] ? `-${POS[key]}-` : "";
+  switch (key) {
+    case "Alkan": return st + "an";
+    case "Alken": return st + (L || "") + "en";
+    case "Alkin": return st + (L || "") + "in";
+    case "Alkohol": return st + "an" + (L || "") + "ol";
+    case "Keton": return st + "an" + (L || "") + "on";
+    case "Aldehyd": return st + "anal";
+    default: return st + "ansäure";
+  }
+}
+
+/* Moleküle (unverzweigt): funktionelle Gruppe immer am rechten Kettenende = C-Atom 1, bei Alkanonen am C-Atom 2 */
+function gapMol(key, n) {
+  const c = chain(n);
+  switch (key) {
+    case "Alkan": return c;
+    case "Alken": return { a: c.a, b: c.b.map((b, i) => i === n - 2 ? [n - 2, n - 1, 2] : b) };
+    case "Alkin": return { a: c.a, b: c.b.map((b, i) => i === n - 2 ? [n - 2, n - 1, 3] : b) };
+    case "Alkohol": return ext(c, [["O", n, 0]], [[n - 1, n, 1]]);
+    case "Keton": return ext(c, [["O", n - 2, -1]], [[n - 2, n, 2]]);
+    case "Aldehyd": return ext(c, [["O", n - 1, -1]], [[n - 1, n, 2]]);
+    default: return ext(c, [["O", n - 1, -1], ["O", n, 0]], [[n - 1, n, 2], [n - 1, n + 1, 1]]);
+  }
+}
+function formula(mol, key) {
+  molSVG(mol);                                     // Atome/Bindungen berechnen
+  const fg = fgSets(mol, key), red = new Set(key === "Alkan" ? [] : fg.req);
+  if (key === "Aldehyd") { const h = [...fg.opt][0]; if (h !== undefined) red.add(h); }   // H der –CHO-Gruppe
+  return molSVG(mol, red);
+}
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// Stammname schwarz, Endung rot
+function colorize(text, end) {
+  const t = String(text);
+  const tl = t.toLowerCase(), e = end, e2 = end.replace("ä", "ae");
+  for (const x of [e, e2]) if (tl.endsWith(x) && t.length > x.length)
+    return `<span class="stem">${esc(t.slice(0, -x.length))}</span><span class="end">${esc(t.slice(-x.length))}</span>`;
+  return `<span class="stem">${esc(t)}</span>`;
+}
+
+// Stoffklassen-Namen: z. B. Alk|ane, Alkan|ole, Ket|one, Alkan|säuren
+function colorizeCls(text, end) {
+  const t = String(text), tl = t.toLowerCase();
+  for (const x of [end, end.replace("ä", "ae")]) {
+    const i = tl.lastIndexOf(x);
+    if (i > 0 && /^(e|en|n)?$/.test(tl.slice(i + x.length)))
+      return `<span class="stem">${esc(t.slice(0, i))}</span><span class="end">${esc(t.slice(i))}</span>`;
+  }
+  return `<span class="stem">${esc(t)}</span>`;
+}
+
+/* ---------- Tabelle aufbauen ---------- */
+const gaps = [];      // { key, n, id, td, input, mir, ok, placed }
+let h = `<thead><tr><th><input class="c1" id="c1head" type="text" maxlength="30" placeholder="Gemeinsamkeit" aria-label="Überschrift der ersten Spalte" data-save="h0" autocomplete="off" spellcheck="false"></th>` +
+  COLS.map((c, i) => `<th><div class="hbox"><div class="mir"></div><input class="cls" data-col="${i}" data-save="c${i}" type="text" maxlength="30" placeholder="Stoffklasse" aria-label="Name der Stoffklasse, Spalte ${i + 1}" autocomplete="off" autocapitalize="off" spellcheck="false"></div></th>`).join("") + "</tr></thead><tbody>";
+for (let n = 1; n <= 8; n++) {
+  h += `<tr><th><input class="c1 rn" data-row="${n}" type="text" maxlength="20" placeholder="?" inputmode="numeric" autocomplete="off" spellcheck="false" data-save="r${n}" aria-label="Gemeinsamkeit der Moleküle in Zeile ${n}"></th>`;
+  COLS.forEach(c => {
+    if (FILL[c.key].includes(n)) {
+      h += `<td><div class="f">${formula(gapMol(c.key, n), c.key)}</div><div class="n">${colorize(canonical(c.key, n), c.end)}</div></td>`;
+    } else if ((NONE[c.key] || []).includes(n)) {
+      // sieht bis zum Freischalten wie ein normales Lückenfeld aus (wird nicht geprüft)
+      h += `<td class="none" data-col="${c.key}"><span class="dash">–</span><div class="f decoy"></div><div class="nmbox decoy"><div class="mir"></div>` +
+           `<input type="text" maxlength="40" placeholder="Name" spellcheck="false" autocomplete="off" aria-label="Name, ${c.names[0]}, ${n} C-Atome"></div></td>`;
+    } else {
+      h += `<td class="gap" data-id="${c.key}-${n}"><div class="f"></div><div class="nmbox"><div class="mir"></div>` +
+           `<input type="text" maxlength="40" placeholder="Name" spellcheck="false" autocomplete="off" data-save="g${c.key}-${n}" aria-label="Name, ${c.names[0]}, ${n} C-Atome"></div></td>`;
+    }
+  });
+  h += "</tr>";
+}
+const tab = document.getElementById("tab");
+tab.innerHTML = h + "</tbody>";
+
+tab.querySelectorAll("td.gap").forEach(td => {
+  const [key, n] = [td.dataset.id.split("-")[0], +td.dataset.id.split("-")[1]];
+  const col = COLS.find(c => c.key === key);
+  gaps.push({ key, n, id: td.dataset.id, td, col, input: td.querySelector("input"), mir: td.querySelector(".mir"), re: nameRegex(key, n), reAny: nameRegex(key, n, true), placed: false });
+});
+
+/* ---------- Speichern im Browser ---------- */
+const STORE = "uebungsblatt-stoffklassen-v1";
+let saved = {}, quizDone = false;
+try { saved = JSON.parse(localStorage.getItem(STORE) || "{}"); } catch (_) { saved = {}; }
+quizDone = saved.quiz === true;
+function save() {
+  const d = { v: {}, placed: gaps.filter(g => g.placed).map(g => g.id), quiz: quizDone };
+  document.querySelectorAll("[data-save]").forEach(el => { if (el.value) d.v[el.dataset.save] = el.value; });
+  try { localStorage.setItem(STORE, JSON.stringify(d)); } catch (_) {}
+}
+document.querySelectorAll("[data-save]").forEach(el => { if (saved.v && saved.v[el.dataset.save]) el.value = saved.v[el.dataset.save]; });
+
+/* ---------- Namen: Farbcodierung beim Tippen, Prüfung ---------- */
+const nameOk = g => g.re.test(norm(g.input.value));
+const clsOk = (input) => { const c = COLS[+input.dataset.col]; return c.names.map(norm).includes(norm(input.value)); };
+function paint(g) { g.mir.innerHTML = colorize(g.input.value, g.col.end); }
+function mark(el, ok, empty) {
+  el.classList.toggle("ok", !empty && ok);
+  el.classList.toggle("bad", !empty && !ok);
+}
+function judge(g) { mark(g.td.querySelector(".nmbox"), nameOk(g), !g.input.value.trim()); }
+function judgeCls(inp) { mark(inp.parentNode, clsOk(inp), !inp.value.trim()); }
+function paintCls(inp) { inp.previousElementSibling.innerHTML = colorizeCls(inp.value, COLS[+inp.dataset.col].end); }
+gaps.forEach(g => {
+  paint(g);
+  if (g.input.value) judge(g);
+  g.input.addEventListener("input", () => { paint(g); g.td.querySelector(".nmbox").classList.remove("bad", "ok"); save(); update(); });
+  g.input.addEventListener("blur", () => {
+    const v = norm(g.input.value);
+    if (g.re.test(v)) {                       // richtig → Name mit Stellung der funktionellen Gruppe einblenden
+      g.input.value = canonical(g.key, g.n, g.input.value); paint(g); save();
+    } else if (v && g.reAny.test(v)) {
+      note(`Die Stellung stimmt hier nicht: Gemeint ist das Molekül mit der funktionellen Gruppe am C-Atom ${POS[g.key]}.`);
+    }
+    judge(g); update();
+  });
+  g.input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); g.input.blur(); } });
+});
+document.querySelectorAll("thead input.cls").forEach(inp => {
+  paintCls(inp);
+  if (inp.value) judgeCls(inp);
+  inp.addEventListener("input", () => { paintCls(inp); inp.parentNode.classList.remove("ok", "bad"); save(); update(); });
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } });
+  inp.addEventListener("blur", () => {
+    // richtig erkannt (auch Ketone, Aldehyde, Carbonsäuren, Singular) → systematischer Name im Plural
+    if (clsOk(inp)) { inp.value = COLS[+inp.dataset.col].names[0]; paintCls(inp); save(); }
+    judgeCls(inp); update();
+  });
+});
+
+/* ---------- Erste Spalte: „Anzahl der C-Atome“ und die Zahlen 1–8 ---------- */
+const c1norm = t => String(t || "").toLowerCase().replace(/ae/g, "ä").replace(/ue/g, "ü").replace(/[\s\-–—_.,:;()]/g, "");
+const headOk = inp => { const t = c1norm(inp.value); return /catom|kohlenstoffatom|kettenlänge|länge(der)?(kohlenstoff)?kette/.test(t) || /^(die)?(anzahl|zahl)(der)?c$/.test(t); };
+const NUMWORD = ["", "ein|eins", "zwei", "drei", "vier", "fünf|funf", "sechs", "sieben", "acht"];
+const rowOk = inp => {
+  const n = +inp.dataset.row, t = c1norm(inp.value).replace(/(catome?|c|kohlenstoffatome?)$/, "");
+  return t === String(n) || new RegExp(`^(${NUMWORD[n]})$`).test(t);
+};
+const c1Ok = inp => inp.classList.contains("rn") ? rowOk(inp) : headOk(inp);
+const c1Inputs = () => [...document.querySelectorAll("input.c1")];
+c1Inputs().forEach(inp => {
+  const judgeC1 = () => mark(inp, c1Ok(inp), !inp.value.trim());
+  if (inp.value) judgeC1();
+  inp.addEventListener("input", () => { inp.classList.remove("ok", "bad"); save(); update(); });
+  inp.addEventListener("blur", () => {
+    if (c1Ok(inp)) { inp.value = inp.classList.contains("rn") ? inp.dataset.row : "Anzahl der C-Atome"; save(); }
+    judgeC1(); update();
+  });
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } });
+});
+
+tab.querySelectorAll("td.none .decoy input").forEach(inp => {
+  const end = COLS.find(c => c.key === inp.closest("td").dataset.col).end;
+  inp.addEventListener("input", () => { inp.previousElementSibling.innerHTML = colorize(inp.value, end); });
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } });
+});
+
+/* ---------- Strukturformeln zuordnen ---------- */
+const pal = document.getElementById("palette"), palList = document.getElementById("palList");
+let phase2 = false, selTile = null;
+const K = 0.46;
+function sizeSvg(root) {
+  root.querySelectorAll("svg").forEach(sv => {
+    if (!sv.getAttribute("height")) return;
+    sv.style.width = (parseFloat(sv.getAttribute("width")) * K) + "px";
+    sv.removeAttribute("height");
+  });
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function startPhase2() {
+  if (phase2) return;
+  phase2 = true;
+  document.body.classList.add("phase2");
+  setTimeout(() => note("Schraffierte Felder: Diese Stoffe gibt es nicht – sie bleiben leer."), 50);
+  document.querySelectorAll("td.gap input").forEach(i => { i.readOnly = true; i.tabIndex = -1; i.blur(); });
+  const open = shuffle(gaps.filter(g => !g.placed));
+  palList.innerHTML = open.map(g => `<div class="tile" data-id="${g.id}" title="Ziehen oder antippen">${formula(gapMol(g.key, g.n), g.key)}</div>`).join("");
+  sizeSvg(palList);
+  pal.hidden = false;
+}
+function place(g, tileEl) {
+  g.placed = true;
+  g.td.querySelector(".f").innerHTML = formula(gapMol(g.key, g.n), g.key);
+  sizeSvg(g.td);
+  g.td.classList.add("placed");
+  if (tileEl) tileEl.remove();
+  save(); update();
+}
+function tryDrop(tileEl, td) {
+  if (!td || !td.classList.contains("gap") || td.classList.contains("placed")) return false;
+  const g = gaps.find(x => x.id === td.dataset.id);
+  if (g.id === tileEl.dataset.id) { place(g, tileEl); flash(td, "good"); return true; }
+  flash(td, "wrong");
+  note("Diese Strukturformel gehört nicht in dieses Feld – vergleiche Kettenlänge und funktionelle Gruppe.");
+  return false;
+}
+function flash(td, cls) { td.classList.add(cls); setTimeout(() => td.classList.remove(cls), 700); }
+let noteTimer = null;
+function note(t) { const n = document.getElementById("note"); n.textContent = t; n.hidden = false; clearTimeout(noteTimer); noteTimer = setTimeout(() => { n.hidden = true; }, 2600); }
+
+// Ziehen (Maus/Finger) oder Antippen + Feld antippen
+let drag = null;
+palList.addEventListener("pointerdown", e => {
+  const t = e.target.closest(".tile"); if (!t) return;
+  e.preventDefault();
+  drag = { t, sx: e.clientX, sy: e.clientY, ghost: null, pid: e.pointerId };
+  try { t.setPointerCapture(e.pointerId); } catch (_) {}
+});
+window.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  if (!drag.ghost && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < (e.pointerType === "touch" ? 14 : 8)) return;
+  if (!drag.ghost) {
+    const r = drag.t.getBoundingClientRect();
+    drag.ghost = drag.t.cloneNode(true); drag.ghost.classList.add("ghost");
+    drag.ghost.style.width = r.width + "px"; document.body.appendChild(drag.ghost);
+    drag.dx = e.clientX - r.left; drag.dy = e.clientY - r.top;
+    drag.t.classList.add("dragging");
+  }
+  drag.ghost.style.left = (e.clientX - drag.dx) + "px"; drag.ghost.style.top = (e.clientY - drag.dy) + "px";
+  document.querySelectorAll("td.gap.hover").forEach(x => x.classList.remove("hover"));
+  drag.ghost.style.display = "none";
+  const td = document.elementFromPoint(e.clientX, e.clientY)?.closest("td.gap:not(.placed)");
+  drag.ghost.style.display = "";
+  if (td) td.classList.add("hover");
+});
+window.addEventListener("pointerup", e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const d = drag; drag = null;
+  document.querySelectorAll("td.gap.hover").forEach(x => x.classList.remove("hover"));
+  if (!d.ghost) {                     // nur angetippt → auswählen
+    if (selTile === d.t) { setSel(null); return; }
+    setSel(d.t);
+    note("Tippe jetzt auf das Feld, in das diese Strukturformel gehört.");
+    return;
+  }
+  d.ghost.remove(); d.t.classList.remove("dragging");
+  const td = document.elementFromPoint(e.clientX, e.clientY)?.closest("td.gap");
+  if (tryDrop(d.t, td) && selTile === d.t) setSel(null);
+});
+// Feld antippen: eigene Pointer-Auswertung (iOS löst auf Tabellenzellen kein "click" aus)
+function setSel(t) {
+  if (selTile) selTile.classList.remove("sel");
+  selTile = t && t.isConnected ? t : null;
+  if (selTile) selTile.classList.add("sel");
+  document.body.classList.toggle("picking", !!selTile);
+}
+let cellTap = null;
+tab.addEventListener("pointerdown", e => {
+  if (!phase2) return;
+  const td = e.target.closest("td.gap");
+  cellTap = td ? { td, x: e.clientX, y: e.clientY, pid: e.pointerId } : null;
+});
+tab.addEventListener("pointerup", e => {
+  const c = cellTap; cellTap = null;
+  if (!phase2 || !c || e.pointerId !== c.pid) return;
+  if (Math.hypot(e.clientX - c.x, e.clientY - c.y) > 14) return;      // war Scrollen, kein Tippen
+  const td = document.elementFromPoint(e.clientX, e.clientY)?.closest("td.gap") || c.td;
+  if (td.classList.contains("placed")) return;
+  if (!selTile) { flash(td, "wrong"); note("Tippe zuerst unten eine Strukturformel an – dann dieses Feld."); return; }
+  e.preventDefault();
+  const t = selTile;
+  if (tryDrop(t, td)) setSel(null);
+});
+tab.addEventListener("pointercancel", () => { cellTap = null; });
+
+/* ---------- Frage zu den Feldern, für die es keinen Stoff gibt ---------- */
+const QUIZ = [
+  { cells: ["Alken", "Alkin"], rowsOf: { Alken: [1], Alkin: [1] }, title: "Methen und Methin?",
+    q: "Die rot markierten Felder in der Zeile mit <b>einem</b> C-Atom sind falsch. Ein Alken hat eine C=C-Doppelbindung, ein Alkin eine C≡C-Dreifachbindung. <b>Wie viele C-Atome braucht man mindestens für eine solche Bindung?</b>",
+    opts: ["1", "2", "3"], right: "2",
+    no: { "1": "Eine Bindung verbindet immer <b>zwei</b> Atome miteinander. Schau dir die Formel von Ethen an.", "3": "Schau dir die Formel von Ethen an: Wie viele C-Atome hat es?" },
+    yes: "Richtig! Mit nur <b>einem</b> C-Atom gibt es keine C=C- oder C≡C-Bindung. Methen und Methin kann es nicht geben." },
+  { cells: ["Keton"], rowsOf: { Keton: [1, 2] }, title: "Methanon und Ethanon?",
+    q: "Bei den Alkanonen ist das C-Atom der Keto-Gruppe (C=O) mit <b>zwei weiteren C-Atomen</b> verbunden. <b>Wie viele C-Atome braucht ein Alkanon also mindestens?</b>",
+    opts: ["1", "2", "3", "4"], right: "3",
+    no: { "1": "Zähle: das C-Atom der Keto-Gruppe <b>und</b> seine C-Nachbarn. Schau dir Propan-2-on an.", "2": "Zähle: das C-Atom der Keto-Gruppe <b>und</b> seine <b>zwei</b> C-Nachbarn. Mit 2 C-Atomen sitzt das O-Atom am Kettenende – das wäre ein Alkanal.", "4": "Das geht zwar, aber es geht auch mit weniger. Schau dir Propan-2-on an." },
+    yes: "Richtig! Ein Alkanon braucht mindestens <b>drei</b> C-Atome. Methanon und Ethanon gibt es nicht – mit 1 oder 2 C-Atomen entsteht ein Alkanal." }
+];
+let quizOn = false;
+// Antippen zuverlässig erkennen (Maus, Finger, Stift) – auch wenn „click“ auf Tablets ausbleibt
+let lastTap = 0;     // gemeinsam für alle Knöpfe: ein Fingertipp löst nur eine Aktion aus
+function onTap(el, fn) {
+  const run = e => { const now = Date.now(); if (now - lastTap < 600) return; lastTap = now; e.preventDefault(); fn(e); };
+  el.addEventListener("pointerup", e => { if (e.button === 0 || e.pointerType !== "mouse") run(e); });
+  el.addEventListener("click", run);
+}
+function noneCells(Q) {
+  const out = [];
+  tab.querySelectorAll("tbody tr").forEach((tr, i) => tr.querySelectorAll("td.none").forEach(td => {
+    if ((Q.rowsOf[td.dataset.col] || []).includes(i + 1)) out.push(td);
+  }));
+  return out;
+}
+function startQuiz() {
+  if (quizOn) return;
+  quizOn = true;
+  document.body.classList.add("quiz");
+  tab.querySelectorAll("td.none input").forEach(i => { i.readOnly = true; });
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // Bildschirmtastatur schließen
+  showQ(0);
+  setTimeout(() => { const td = tab.querySelector("td.none.focus"); if (td) td.scrollIntoView({ block: "center", behavior: "smooth" }); }, 150);
+}
+function showQ(k) {
+  let box = document.getElementById("quiz");
+  if (!box) { box = document.createElement("div"); box.id = "quiz"; box.setAttribute("role", "dialog"); document.body.appendChild(box); }
+  tab.querySelectorAll("td.none.focus").forEach(td => td.classList.remove("focus"));
+  if (k >= QUIZ.length) {
+    box.innerHTML = `<h3>Diese Stoffe gibt es nicht</h3><p>Die rot markierten Felder bleiben leer. Sie werden jetzt <b>schraffiert</b>.</p>` +
+      `<p style="margin:0"><button class="go" type="button">Weiter zu den Strukturformeln ➜</button><br style="clear:both"></p>`;
+    onTap(box.querySelector(".go"), () => { quizDone = true; endQuiz(); save(); startPhase2(); update(); });
+    return;
+  }
+  const Q = QUIZ[k];
+  noneCells(Q).forEach(td => td.classList.add("focus"));
+  box.innerHTML = `<span class="step">Frage ${k + 1} von ${QUIZ.length}</span><h3>${Q.title}</h3><p>${Q.q}</p>` +
+    `<div class="opts">${Q.opts.map(o => `<button type="button" data-o="${o}">${o}</button>`).join("")}</div><div class="fb"></div>`;
+  const fb = box.querySelector(".fb");
+  box.querySelectorAll(".opts button").forEach(b => onTap(b, () => {
+    if (b.disabled) return;
+    if (b.dataset.o === Q.right) {
+      b.classList.add("yes"); box.querySelectorAll(".opts button").forEach(x => { x.disabled = true; });
+      fb.className = "fb yes"; fb.innerHTML = Q.yes +
+        ` <button class="go" type="button">${k + 1 < QUIZ.length ? "Nächste Frage ➜" : "Weiter ➜"}</button><br style="clear:both">`;
+      onTap(fb.querySelector(".go"), () => showQ(k + 1));
+    } else {
+      b.classList.add("no"); fb.className = "fb no"; fb.innerHTML = "Noch nicht. " + (Q.no[b.dataset.o] || "Überlege noch einmal.");
+    }
+  }));
+  update();
+}
+function endQuiz() {
+  quizOn = false;
+  document.body.classList.remove("quiz");
+  tab.querySelectorAll("td.none.focus").forEach(td => td.classList.remove("focus"));
+  const box = document.getElementById("quiz"); if (box) box.remove();
+}
+
+/* ---------- Alles richtig: Aufgabe ausblenden, Tabelle bis Decan (10 C-Atome) ergänzen ---------- */
+function showComplete() {
+  document.body.classList.add("complete");
+  const body = tab.querySelector("tbody");
+  if (body.querySelector("tr.extra")) return;
+  for (let n = 9; n <= 10; n++) {
+    const tr = document.createElement("tr"); tr.className = "extra";
+    tr.innerHTML = `<th><div class="rnf">${n}</div></th>` + COLS.map(c =>
+      `<td><div class="f">${formula(gapMol(c.key, n), c.key)}</div><div class="n">${colorize(canonical(c.key, n), c.end)}</div></td>`).join("");
+    body.appendChild(tr);
+  }
+  sizeSvg(body);
+}
+function hideComplete() {
+  document.body.classList.remove("complete");
+  tab.querySelectorAll("tr.extra").forEach(tr => tr.remove());
+}
+
+/* ---------- Fortschritt ---------- */
+function update() {
+  const nOk = gaps.filter(nameOk).length, cOk = [...document.querySelectorAll("thead input.cls")].filter(clsOk).length;
+  const c1 = c1Inputs(), c1n = c1.filter(c1Ok).length;
+  const st = document.getElementById("status");
+  if (!phase2 && nOk === gaps.length && cOk === COLS.length && c1n === c1.length) { if (quizDone) startPhase2(); else startQuiz(); }
+  const placed = gaps.filter(g => g.placed).length;
+  if (quizOn) st.innerHTML = `✅ Alles richtig eingetragen! Beantworte jetzt die Fragen zu den <b>rot markierten Feldern</b>.`;
+  else if (!phase2) st.innerHTML = `Stoffklassen: <b>${cOk} / ${COLS.length}</b> · Gemeinsamkeit (1. Spalte): <b>${c1n} / ${c1.length}</b> · Namen in den Lücken: <b>${nOk} / ${gaps.length}</b> richtig` +
+    `<span class="hint">Grün = richtig, rot = noch nicht richtig. Die Strukturformeln erscheinen erst, wenn alles richtig eingetragen ist.</span>`;
+  else if (placed < gaps.length) st.innerHTML = `✅ Alle Namen richtig! Ordne jetzt die Strukturformeln zu: <b>${placed} / ${gaps.length}</b> platziert` +
+    `<span class="hint">Formel aus der Auswahl unten in das passende Feld ziehen – oder antippen und dann das Feld antippen.</span>`;
+  else { showComplete(); st.innerHTML = `🎉 Geschafft! Alle Namen und Strukturformeln sind richtig.<button id="pdfBtn" type="button">📄 PDF-Datei herunterladen</button>`; pal.hidden = true; st.classList.add("done"); }
+}
+// gespeicherte Zuordnungen wiederherstellen
+if (quizDone && gaps.every(nameOk) && [...document.querySelectorAll("thead input.cls")].every(clsOk) && c1Inputs().every(c1Ok)) {
+  startPhase2();
+  (saved.placed || []).forEach(id => { const g = gaps.find(x => x.id === id); const t = palList.querySelector(`.tile[data-id="${id}"]`); if (g && t) place(g, t); });
+}
+sizeSvg(tab);
+update();
+
+/* ---------- Neu beginnen (ohne Dialogfenster und ohne Neuladen – funktioniert auch in eingebetteten Vorschauen) ---------- */
+const resetBtn = document.getElementById("reset");
+let resetArmed = null;
+function resetAll() {
+  try { localStorage.removeItem(STORE); } catch (_) {}
+  document.querySelectorAll("[data-save], td.none input").forEach(el => { el.value = ""; });
+  document.querySelectorAll("thead input.cls").forEach(inp => { paintCls(inp); inp.parentNode.classList.remove("ok", "bad"); });
+  document.querySelectorAll("td.none .mir").forEach(m => { m.innerHTML = ""; });
+  c1Inputs().forEach(inp => inp.classList.remove("ok", "bad"));
+  gaps.forEach(g => {
+    g.placed = false; g.input.readOnly = false; g.input.removeAttribute("tabindex");
+    g.td.classList.remove("placed", "good", "wrong", "hover");
+    g.td.querySelector(".f").innerHTML = "";
+    g.td.querySelector(".nmbox").classList.remove("ok", "bad");
+    paint(g);
+  });
+  setSel(null); phase2 = false; quizDone = false; endQuiz();
+  document.body.classList.remove("phase2", "picking");
+  palList.innerHTML = ""; pal.hidden = true;
+  const st = document.getElementById("status"); st.classList.remove("done");
+  document.getElementById("note").hidden = true;
+  document.getElementById("pdfLink").hidden = true;
+  hideComplete();
+  update(); window.scrollTo(0, 0);
+}
+resetBtn.addEventListener("click", () => {
+  if (!resetArmed) {                       // erst nach zweitem Antippen löschen
+    resetBtn.textContent = "Wirklich alles löschen? Nochmal tippen";
+    resetBtn.classList.add("armed");
+    resetArmed = setTimeout(() => { resetArmed = null; resetBtn.textContent = "↺ Neu beginnen"; resetBtn.classList.remove("armed"); }, 4000);
+    return;
+  }
+  clearTimeout(resetArmed); resetArmed = null;
+  resetBtn.textContent = "↺ Neu beginnen"; resetBtn.classList.remove("armed");
+  resetAll();
+  note("Das Blatt ist wieder leer – du kannst neu beginnen.");
+});
+
+/* ---------- PDF-Datei direkt im Browser erzeugen (ohne Druckdialog) ----------
+   Das Blatt wird auf eine Zeichenfläche (Canvas) übertragen und als JPEG in eine
+   A4-Seite (quer) eingebettet. Funktioniert auch in eingebetteten Vorschauen. */
+function loadImg(svgStr) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im); im.onerror = rej;
+    im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
+  });
+}
+const TRANSP = c => !c || c === "transparent" || /rgba\([^)]*,\s*0\)$/.test(c);
+async function renderSheet() {
+  document.body.classList.add("exporting");
+  try {
+    const sheet = document.querySelector(".sheet"), R = sheet.getBoundingClientRect();
+    const W = R.width, H = R.height, S = 2.2;
+    const cv = document.createElement("canvas");
+    cv.width = Math.round(W * S); cv.height = Math.round(H * S);
+    const ctx = cv.getContext("2d");
+    ctx.scale(S, S); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+    const rel = r => ({ x: r.left - R.left, y: r.top - R.top, w: r.width, h: r.height });
+    const els = [...sheet.querySelectorAll("*")].filter(el => !el.closest("svg") && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
+    // 1) Hintergründe (Schraffur für die Felder ohne Stoff)
+    els.forEach(el => {
+      const cs = getComputedStyle(el), r = rel(el.getBoundingClientRect());
+      if (el.matches("td.none") && cs.backgroundImage !== "none") {
+        ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+        ctx.fillStyle = "#fff"; ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.strokeStyle = "#e6e9ee"; ctx.lineWidth = 5;
+        for (let t = 0; t < r.w + r.h; t += 10) { ctx.beginPath(); ctx.moveTo(r.x + t, r.y); ctx.lineTo(r.x + t - r.h, r.y + r.h); ctx.stroke(); }
+        ctx.restore();
+      } else if (!TRANSP(cs.backgroundColor)) { ctx.fillStyle = cs.backgroundColor; ctx.fillRect(r.x, r.y, r.w, r.h); }
+    });
+    // 2) Rahmenlinien
+    els.forEach(el => {
+      const cs = getComputedStyle(el), r = rel(el.getBoundingClientRect());
+      [["Top", r.x, r.y, r.x + r.w, r.y, 0, 1], ["Bottom", r.x, r.y + r.h, r.x + r.w, r.y + r.h, 0, -1],
+       ["Left", r.x, r.y, r.x, r.y + r.h, 1, 0], ["Right", r.x + r.w, r.y, r.x + r.w, r.y + r.h, -1, 0]].forEach(([side, x1, y1, x2, y2, dx, dy]) => {
+        const bw = parseFloat(cs["border" + side + "Width"]), st = cs["border" + side + "Style"], col = cs["border" + side + "Color"];
+        if (!bw || st === "none" || st === "hidden" || TRANSP(col)) return;
+        const o = el.closest("table") ? 0 : bw / 2;     // Tabellenlinien liegen auf der Zellgrenze
+        ctx.beginPath(); ctx.moveTo(x1 + dx * o, y1 + dy * o); ctx.lineTo(x2 + dx * o, y2 + dy * o);
+        ctx.lineWidth = bw; ctx.strokeStyle = col;
+        ctx.setLineDash(st === "dotted" ? [1, 2] : st === "dashed" ? [4, 3] : []); ctx.stroke(); ctx.setLineDash([]);
+      });
+    });
+    // 3) Strukturformeln
+    for (const sv of sheet.querySelectorAll("svg")) {
+      if (!sv.getClientRects().length) continue;
+      const r = rel(sv.getBoundingClientRect()); if (!r.w || !r.h) continue;
+      const c = sv.cloneNode(true);
+      c.querySelectorAll(".hl").forEach(e => e.remove());
+      c.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      c.setAttribute("width", Math.round(r.w * S)); c.setAttribute("height", Math.round(r.h * S));
+      c.setAttribute("style", "color:#000");
+      try { ctx.drawImage(await loadImg(new XMLSerializer().serializeToString(c)), r.x, r.y, r.w, r.h); } catch (_) {}
+    }
+    // 4) Texte (Wort für Wort an ihrer Bildschirmposition)
+    const font = cs => `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    ctx.textBaseline = "middle"; ctx.textAlign = "left";
+    const tw = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
+    for (let n; (n = tw.nextNode());) {
+      const pe = n.parentElement; if (!pe || pe.closest("svg") || !pe.getClientRects().length) continue;
+      const cs = getComputedStyle(pe); if (cs.visibility === "hidden" || TRANSP(cs.color)) continue;
+      ctx.font = font(cs); ctx.fillStyle = cs.color;
+      for (const m of n.textContent.matchAll(/\S+/g)) {
+        const rg = document.createRange(); rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length);
+        const rr = rg.getClientRects()[0]; if (!rr || !rr.width) continue;
+        const r = rel(rr); ctx.fillText(m[0], r.x, r.y + r.h / 2);
+      }
+    }
+    // 5) Eingabefelder ohne farbigen Spiegeltext (Name, erste Spalte)
+    sheet.querySelectorAll("input").forEach(inp => {
+      if (!inp.value || !inp.getClientRects().length) return;
+      const cs = getComputedStyle(inp); if (TRANSP(cs.color) || cs.visibility === "hidden") return;
+      const r = rel(inp.getBoundingClientRect()), pl = parseFloat(cs.paddingLeft) || 0;
+      ctx.font = font(cs); ctx.fillStyle = cs.color;
+      const w = ctx.measureText(inp.value).width;
+      const x = cs.textAlign === "center" ? r.x + (r.w - w) / 2 : cs.textAlign === "right" ? r.x + r.w - w - pl : r.x + pl;
+      ctx.fillText(inp.value, x, r.y + r.h / 2);
+    });
+    // 6) Nummern der Aufgaben (1., 2., 3.)
+    sheet.querySelectorAll("ol > li").forEach((li, i) => {
+      const cs = getComputedStyle(li), rr = li.getClientRects()[0]; if (!rr) return;
+      const r = rel(rr), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3;
+      ctx.font = `${cs.fontStyle} 700 ${cs.fontSize} ${cs.fontFamily}`; ctx.fillStyle = cs.color; ctx.textAlign = "right";
+      ctx.fillText((i + 1) + ".", r.x - 5, r.y + lh / 2); ctx.textAlign = "left";
+    });
+    return cv;
+  } finally { document.body.classList.remove("exporting"); }
+}
+function pdfFromJpeg(jpg, iw, ih) {
+  const pw = 841.89, ph = 595.28;                                     // A4 quer
+  const sc = Math.min(pw / iw, ph / ih), w = iw * sc, h = ih * sc, x = (pw - w) / 2, y = ph - h;
+  const enc = new TextEncoder(), parts = [], offs = [];
+  let len = 0;
+  const add = d => { const b = typeof d === "string" ? enc.encode(d) : d; parts.push(b); len += b.length; };
+  const obj = (n, body) => { offs[n] = len; add(`${n} 0 obj\n`); body(); add("\nendobj\n"); };
+  add("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  obj(1, () => add("<< /Type /Catalog /Pages 2 0 R >>"));
+  obj(2, () => add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"));
+  obj(3, () => add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`));
+  obj(4, () => { add(`<< /Type /XObject /Subtype /Image /Width ${iw} /Height ${ih} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); add(jpg); add("\nendstream"); });
+  const content = `q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /Im0 Do Q`;
+  obj(5, () => add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
+  const xref = len;
+  add(`xref\n0 6\n0000000000 65535 f \n` + [1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, "0") + " 00000 n \n").join(""));
+  add(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: "application/pdf" });
+}
+let pdfUrl = null, pdfBusy = false;
+async function doPdf() {
+  if (pdfBusy || !gaps.every(g => g.placed)) return;
+  pdfBusy = true;
+  const btn = document.getElementById("pdfBtn"); if (btn) { btn.classList.add("busy"); btn.textContent = "PDF wird erstellt …"; }
+  try {
+    const cv = await renderSheet();
+    const bin = atob(cv.toDataURL("image/jpeg", 0.92).split(",")[1]), jpg = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) jpg[i] = bin.charCodeAt(i);
+    const blob = pdfFromJpeg(jpg, cv.width, cv.height);
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    pdfUrl = URL.createObjectURL(blob);
+    const fname = "Homologe_Reihen_bis_Decan.pdf";
+    const a = document.createElement("a");
+    a.href = pdfUrl; a.download = fname; a.rel = "noopener";
+    document.body.appendChild(a); a.click(); a.remove();
+    // falls der Browser den automatischen Download blockiert: Link zum Antippen
+    const box = document.getElementById("pdfLink");
+    box.innerHTML = `✅ Die PDF-Datei wurde erstellt. Falls der Download nicht automatisch startet: <a href="${pdfUrl}" download="${esc(fname)}" target="_blank" rel="noopener">📄 ${esc(fname)} öffnen</a>`;
+    box.hidden = false;
+  } catch (err) {
+    console.error(err);
+    note("Die PDF-Datei konnte in diesem Browser nicht erstellt werden. Drucke das Blatt stattdessen und wähle „Als PDF speichern“.");
+  } finally {
+    pdfBusy = false;
+    const b2 = document.getElementById("pdfBtn"); if (b2) { b2.classList.remove("busy"); b2.textContent = "📄 PDF-Datei herunterladen"; }
+  }
+}
+document.getElementById("status").addEventListener("click", e => { if (e.target.closest("#pdfBtn")) doPdf(); });
+
+})();
+</script>
+</body>
+</html>
